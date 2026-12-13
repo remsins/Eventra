@@ -80,3 +80,34 @@ export function addAdminEventSeats(accessToken: string, eventId: number, seats: 
     { seats },
   );
 }
+
+
+export type AdminEventSalesItem = {
+  event_id: number;
+  event_code: string;
+  name: string;
+  starts_at: string;
+  ticket_price: string;
+  seats_available: number;
+  confirmed_bookings: number;
+  cancelled_bookings: number;
+  tickets_sold: number;
+  revenue: string;
+};
+
+export type AdminSalesSummary = {
+  total_events: number;
+  confirmed_bookings: number;
+  cancelled_bookings: number;
+  tickets_sold: number;
+  revenue: string;
+  events: AdminEventSalesItem[];
+};
+
+export function getAdminSalesSummary(accessToken: string) {
+  return adminRequest<AdminSalesSummary>(
+    "/api/events/admin/sales-summary",
+    accessToken,
+    "GET",
+  );
+}

@@ -77,3 +77,30 @@ class EventPageResponse(BaseModel):
     total: int = Field(ge=0)
     skip: int = Field(ge=0)
     limit: int = Field(ge=1)
+
+
+
+class AdminEventSalesItem(BaseModel):
+    """Booking and revenue totals for one event."""
+
+    event_id: int
+    event_code: str
+    name: str
+    starts_at: datetime
+    ticket_price: Decimal
+    seats_available: int
+    confirmed_bookings: int
+    cancelled_bookings: int
+    tickets_sold: int
+    revenue: Decimal
+
+
+class AdminSalesSummaryResponse(BaseModel):
+    """Aggregate sales figures and the per-event breakdown for administrators."""
+
+    total_events: int
+    confirmed_bookings: int
+    cancelled_bookings: int
+    tickets_sold: int
+    revenue: Decimal
+    events: list[AdminEventSalesItem]

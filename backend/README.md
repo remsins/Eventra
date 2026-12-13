@@ -135,6 +135,20 @@ Responses:
 - `401 Unauthorized`: missing or invalid access token.
 - `422 Unprocessable Entity`: invalid filter or pagination values.
 
+### Admin Sales Summary
+
+```http
+GET /api/events/admin/sales-summary
+Authorization: Bearer <admin-access-token>
+```
+
+Returns event-level booking totals and aggregate sales metrics for administrators. The summary includes all events, including past events and events without bookings. Only confirmed bookings contribute to tickets sold and revenue; cancelled bookings are counted separately and excluded from sales totals. Revenue uses each booking's stored total-price snapshot.
+
+Responses:
+- `200 OK`: aggregate and per-event sales summary returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: authenticated account is not an administrator.
+
 ### Update an Event (Admin Only)
 
 ```http

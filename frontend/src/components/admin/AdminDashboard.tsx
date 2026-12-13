@@ -5,7 +5,9 @@ import {
   createAdminEvent,
   deleteAdminEvent,
   getAdminEvents,
+  getAdminSalesSummary,
   updateAdminEvent,
+  type AdminSalesSummary,
   type EventMutation,
 } from "../../lib/adminApi";
 import type { UpcomingEvent } from "../../lib/bookingsApi";
@@ -60,6 +62,7 @@ function displayPrice(value: string) {
 
 function AdminDashboard({ accessToken, onSessionExpired }: Props) {
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
+  const [salesSummary, setSalesSummary] = useState<AdminSalesSummary | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [addingSeatsId, setAddingSeatsId] = useState<number | null>(null);
@@ -78,8 +81,14 @@ function AdminDashboard({ accessToken, onSessionExpired }: Props) {
       setLoading(true);
       setPageError(null);
       try {
-        const rows = await getAdminEvents(accessToken);
-        if (active) setEvents(rows);
+        const [rows, summary] = await Promise.all([
+          getAdminEvents(accessToken),
+          getAdminSalesSummary(accessToken),
+        ]);
+        if (active) {
+          setEvents(rows);
+          setSalesSummary(summary);
+        }
       } catch (error) {
         if (!active) return;
         if (error instanceof AdminApiError && error.status === 401) {
@@ -229,7 +238,7 @@ function AdminDashboard({ accessToken, onSessionExpired }: Props) {
             Admin <span className="gradient-heading">dashboard.</span>
           </h1>
           <p className="admin-dashboard-description">
-            Publish events, update details and manage ticket availability.
+            Track event sales, publish new experiences and manage ticket availability.
           </p>
         </div>
         <div className="admin-role-badge">✦ ADMIN ACCESS</div>
@@ -242,6 +251,91 @@ function AdminDashboard({ accessToken, onSessionExpired }: Props) {
           <button type="button" onClick={() => setPageError(null)}>Dismiss</button>
         </div>
       )}
+
+      <section className="admin-sales-section" aria-labelledby="admin-sales-title">
+        <div className="admin-sales-heading">
+          <div>
+            <p className="admin-panel-eyebrow">BOOKING PERFORMANCE</p>
+            <h2 id="admin-sales-title">Sales overview</h2>
+          </div>
+          {salesSummary && (
+            <span className="admin-sales-caption">
+              Across {salesSummary.total_events} {salesSummary.total_events === 1 ? "event" : "events"}
+            </span>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="admin-sales-loading" role="status">Loading sales data...</div>
+        ) : salesSummary ? (
+          <>
+            <div className="admin-sales-metrics">
+              <article className="admin-sales-metric">
+                <span>EVENTS TRACKED</span>
+                <strong>{salesSummary.total_events}</strong>
+                <small>Including past events</small>
+              </article>
+              <article className="admin-sales-metric">
+                <span>CONFIRMED BOOKINGS</span>
+                <strong>{salesSummary.confirmed_bookings}</strong>
+                <small>{salesSummary.cancelled_bookings} cancelled</small>
+              </article>
+              <article className="admin-sales-metric">
+                <span>TICKETS SOLD</span>
+                <strong>{salesSummary.tickets_sold}</strong>
+                <small>From confirmed bookings</small>
+              </article>
+              <article className="admin-sales-metric is-revenue">
+                <span>CONFIRMED REVENUE</span>
+                <strong>{displayPrice(salesSummary.revenue)}</strong>
+                <small>Cancelled bookings excluded</small>
+              </article>
+            </div>
+
+            <div className="admin-sales-table-wrap">
+              <table className="admin-sales-table">
+                <caption>Booking and revenue breakdown by event</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Event</th>
+                    <th scope="col">Event date</th>
+                    <th scope="col">Bookings</th>
+                    <th scope="col">Tickets sold</th>
+                    <th scope="col">Seats left</th>
+                    <th scope="col">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salesSummary.events.map((event) => (
+                    <tr key={event.event_id}>
+                      <td>
+                        <strong>{event.name}</strong>
+                        <small>{event.event_code}</small>
+                      </td>
+                      <td>{displayDate(event.starts_at)}</td>
+                      <td>
+                        <strong>{event.confirmed_bookings} confirmed</strong>
+                        <small>{event.cancelled_bookings} cancelled</small>
+                      </td>
+                      <td>{event.tickets_sold}</td>
+                      <td>{event.seats_available}</td>
+                      <td className="admin-sales-revenue">{displayPrice(event.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {salesSummary.events.length === 0 && (
+                <p className="admin-sales-empty">Sales metrics will appear here when events are created.</p>
+              )}
+            </div>
+            <p className="admin-sales-note">
+              Revenue reflects confirmed booking totals captured at booking time. Cancelled bookings are shown separately and excluded from sales totals.
+            </p>
+          </>
+        ) : (
+          <p className="admin-sales-empty">Sales metrics are currently unavailable.</p>
+        )}
+      </section>
 
       <section className="admin-form-panel" aria-labelledby="admin-form-title">
         <div className="admin-panel-heading">
@@ -276,7 +370,7 @@ function AdminDashboard({ accessToken, onSessionExpired }: Props) {
       <section className="admin-events-section" aria-labelledby="admin-events-title">
         <div className="admin-events-heading">
           <div><p className="admin-panel-eyebrow">CURRENT SCHEDULE</p><h2 id="admin-events-title">Upcoming events</h2></div>
-          <button className="admin-quiet-button" type="button" onClick={() => setRefreshKey((v) => v + 1)} disabled={loading}>↻ Refresh</button>
+          <button className="admin-quiet-button" type="button" onClick={() => setRefreshKey((v) => v + 1)} disabled={loading}>↻ Refresh dashboard</button>
         </div>
 
         {loading ? (

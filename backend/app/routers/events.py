@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,8 @@ from app.dependencies import (
 from app.models import Booking, Event, User
 from app.schemas.bookings import BookingCreateRequest, BookingResponse
 from app.schemas.events import (
+    AdminEventSalesItem,
+    AdminSalesSummaryResponse,
     EventAddSeatsRequest,
     EventCreateRequest,
     EventPageResponse,
@@ -244,6 +246,88 @@ def browse_events(
         total=total,
         skip=skip,
         limit=limit,
+    )
+
+
+
+@router.get(
+    "/admin/sales-summary",
+    response_model=AdminSalesSummaryResponse,
+)
+def get_admin_sales_summary(
+    current_admin: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_db_session),
+) -> AdminSalesSummaryResponse:
+    """Return booking, ticket and revenue totals across all events."""
+    confirmed_bookings_count = func.coalesce(
+        func.sum(case((Booking.status == "confirmed", 1), else_=0)),
+        0,
+    ).label("confirmed_bookings")
+    cancelled_bookings_count = func.coalesce(
+        func.sum(case((Booking.status == "cancelled", 1), else_=0)),
+        0,
+    ).label("cancelled_bookings")
+    confirmed_tickets = func.coalesce(
+        func.sum(
+            case(
+                (Booking.status == "confirmed", Booking.tickets),
+                else_=0,
+            )
+        ),
+        0,
+    ).label("tickets_sold")
+    confirmed_revenue = func.coalesce(
+        func.sum(
+            case(
+                (Booking.status == "confirmed", Booking.total_price),
+                else_=Decimal("0.00"),
+            )
+        ),
+        Decimal("0.00"),
+    ).label("revenue")
+
+    statement = (
+        select(
+            Event,
+            confirmed_bookings_count,
+            cancelled_bookings_count,
+            confirmed_tickets,
+            confirmed_revenue,
+        )
+        .outerjoin(Booking, Booking.event_id == Event.id)
+        .group_by(Event.id)
+        .order_by(Event.starts_at.desc(), Event.id.desc())
+    )
+
+    event_summaries: list[AdminEventSalesItem] = []
+    for event, confirmed_count, cancelled_count, tickets_sold, revenue in session.execute(
+        statement
+    ):
+        event_summaries.append(
+            AdminEventSalesItem(
+                event_id=event.id,
+                event_code=event.event_code,
+                name=event.name,
+                starts_at=event.starts_at,
+                ticket_price=event.ticket_price,
+                seats_available=event.seats_available,
+                confirmed_bookings=int(confirmed_count or 0),
+                cancelled_bookings=int(cancelled_count or 0),
+                tickets_sold=int(tickets_sold or 0),
+                revenue=Decimal(str(revenue or 0)),
+            )
+        )
+
+    return AdminSalesSummaryResponse(
+        total_events=len(event_summaries),
+        confirmed_bookings=sum(item.confirmed_bookings for item in event_summaries),
+        cancelled_bookings=sum(item.cancelled_bookings for item in event_summaries),
+        tickets_sold=sum(item.tickets_sold for item in event_summaries),
+        revenue=sum(
+            (item.revenue for item in event_summaries),
+            Decimal("0.00"),
+        ),
+        events=event_summaries,
     )
 
 

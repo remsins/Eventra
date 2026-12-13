@@ -4280,3 +4280,190 @@ a {
     width: 100%;
   }
 }
+
+
+/* Admin sales overview */
+.admin-sales-section {
+  margin: 0 0 2rem;
+}
+
+.admin-sales-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-sales-heading h2 {
+  margin: 0.45rem 0 0;
+  color: #f8f6ff;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.admin-sales-caption {
+  color: #928aa4;
+  font-size: 0.65rem;
+}
+
+.admin-sales-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.admin-sales-metric {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 0.9rem;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(139 92 246 / 9%), transparent 48%),
+    linear-gradient(145deg, rgb(27 22 44 / 82%), rgb(13 11 25 / 92%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+
+.admin-sales-metric > span {
+  color: #9c91ad;
+  font-size: 0.52rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.admin-sales-metric > strong {
+  overflow-wrap: anywhere;
+  color: #f5f1ff;
+  font-size: clamp(1.35rem, 2.8vw, 2rem);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.admin-sales-metric > small {
+  color: #7f778e;
+  font-size: 0.6rem;
+  line-height: 1.5;
+}
+
+.admin-sales-metric.is-revenue > strong {
+  color: #d7c6ff;
+  font-size: clamp(1.15rem, 2.2vw, 1.65rem);
+}
+
+.admin-sales-table-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 0.9rem;
+  background: rgb(15 12 28 / 65%);
+}
+
+.admin-sales-table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-sales-table caption {
+  padding: 0.9rem 1rem;
+  color: #aaa1b8;
+  font-size: 0.65rem;
+  text-align: left;
+}
+
+.admin-sales-table th {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid rgb(255 255 255 / 7%);
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+  background: rgb(255 255 255 / 2.5%);
+  color: #928aa4;
+  font-size: 0.53rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-sales-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+  color: #c6bfd2;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.admin-sales-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-sales-table td:first-child {
+  min-width: 12rem;
+  white-space: normal;
+}
+
+.admin-sales-table td:first-child strong,
+.admin-sales-table td:first-child small,
+.admin-sales-table td:nth-child(3) strong,
+.admin-sales-table td:nth-child(3) small {
+  display: block;
+}
+
+.admin-sales-table td:first-child strong,
+.admin-sales-table td:nth-child(3) strong {
+  color: #e8e1f2;
+  font-size: 0.67rem;
+  font-weight: 650;
+}
+
+.admin-sales-table td:first-child small,
+.admin-sales-table td:nth-child(3) small {
+  margin-top: 0.25rem;
+  color: #827a92;
+  font-size: 0.57rem;
+}
+
+.admin-sales-table .admin-sales-revenue {
+  color: #d4c1ff;
+  font-weight: 700;
+}
+
+.admin-sales-empty,
+.admin-sales-loading {
+  margin: 0;
+  padding: 1.25rem;
+  color: #928aa4;
+  font-size: 0.7rem;
+}
+
+.admin-sales-note {
+  margin: 0.75rem 0 0;
+  color: #777087;
+  font-size: 0.61rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 1000px) {
+  .admin-sales-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-sales-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-sales-metrics {
+    gap: 0.6rem;
+  }
+
+  .admin-sales-metric {
+    padding: 0.8rem;
+  }
+}
