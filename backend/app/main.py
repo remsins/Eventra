@@ -8,7 +8,7 @@ from app.database import (
     create_session_factory,
     get_database_url,
 )
-from app.routers import auth_router, events_router
+from app.routers import auth_router, bookings_router, events_router
 
 
 @asynccontextmanager
@@ -31,6 +31,7 @@ app = FastAPI(
 )
 app.include_router(auth_router)
 app.include_router(events_router)
+app.include_router(bookings_router)
 
 
 @app.get("/health", tags=["Health"])
