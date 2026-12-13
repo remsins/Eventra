@@ -93,7 +93,7 @@ Administrator-only route handlers can declare `current_admin: User = Depends(get
 
 Alembic configuration lives in `alembic.ini`, and migration scripts live in `migrations/`. The migration environment uses the shared SQLAlchemy model metadata and reads `DATABASE_URL` from the environment.
 
-The initial migration, `a7c13f4e9b20_create_users_table.py`, creates the `users` table. Apply the current schema from the `backend/` directory with:
+The initial migration, `a7c13f4e9b20_create_users_table.py`, creates the `users` table. The next migration, `b2f49c8d1e73_create_events_table.py`, creates the `events` table. Apply the current schema from the `backend/` directory with:
 
 ```bash
 alembic upgrade head
