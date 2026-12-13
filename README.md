@@ -137,7 +137,7 @@ Useful backend URLs:
 Open a second terminal at the repository root:
 
 ```bash
-cd event-ticket-booking-system/frontend
+cd EVENTRA/frontend
 npm install
 npm run dev
 ```
