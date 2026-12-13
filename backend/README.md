@@ -85,6 +85,8 @@ A successful login returns a signed HS256 bearer access token:
 
 The token contains the user's ID as its subject, their role, issue time, and expiration time. The signing key is read from `JWT_SECRET_KEY`; the algorithm is fixed to HS256. Invalid email/password combinations return the same `401 Unauthorized` response. Tokens are valid for 30 minutes by default.
 
+Protected route handlers can declare `current_user: User = Depends(get_current_user)`. The dependency requires a Bearer token, verifies its signature and expiry, and loads the account from the database. A token is rejected if its account no longer exists or its role no longer matches the stored account role.
+
 ## Database Migrations
 
 Alembic configuration lives in `alembic.ini`, and migration scripts live in `migrations/`. The migration environment uses the shared SQLAlchemy model metadata and reads `DATABASE_URL` from the environment.
