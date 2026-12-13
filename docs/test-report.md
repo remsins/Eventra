@@ -23,7 +23,7 @@ The workflow provisions a PostgreSQL service, waits for its health check, instal
 <summary>Backend test suite: 237 passed, 0 failed</summary>
 
 ```text
-======================= 231 passed, 6 warnings in 9.13s ========================
+======================= 237 passed, 6 warnings in 6.29s ========================
 ```
 
 </details>
