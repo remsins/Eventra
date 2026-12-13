@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import os
 
 from app.database import (
     create_database_engine,
@@ -10,7 +11,7 @@ from app.models import Booking, Event, User
 from app.security import hash_password
 
 
-DEMO_PASSWORD = "Screenshot-Demo-Only-2026!"
+DEMO_PASSWORD = os.environ["SCREENSHOT_DEMO_PASSWORD"]
 
 
 def main() -> None:
