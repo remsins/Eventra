@@ -287,9 +287,9 @@ All endpoints except health and registration/login require a valid bearer token 
 
 ## My AI Usage
 
-ChatGPT was used as an assistant during requirements analysis, architectural planning, implementation discussions, debugging, test design, and documentation. AI-generated suggestions were treated as proposals rather than unquestioned output: implementation decisions were reviewed against the assessment requirements, and the behavior is checked through automated tests and GitHub Actions.
+ChatGPT was used during requirements analysis, architectural planning, implementation discussions, debugging, test design, and documentation. AI-generated suggestions were treated as proposals and reviewed against the assessment requirements. Backend behavior is verified by the automated test suite and GitHub Actions; the frontend has a successful type-check and production-build CI run.
 
-The assessment asks for the complete AI conversation history under `prompts/`. The original 130-page project conversation export has been prepared separately in redacted form. It covers the initial requirements and implementation discussion through the first major development phase. The continuation after that export must also be included before final submission. Secrets, credentials, personal information, and local-only paths must remain redacted.
+The original 130-page conversation export supplied for this project is archived as a redacted text transcript in [prompts/complete-conversation-history-redacted.md](prompts/complete-conversation-history-redacted.md). All 130 source page markers are retained in order. Private conversation URLs, local usernames/hostnames, local filesystem paths, and credential-like values were redacted. The transcript is an extracted text export; embedded page images are not reproduced. The later continuation chat used to finish the assignment is not part of the supplied 130-page export and must be exported and added separately if the submission requires every subsequent AI exchange.
 
 ## Submission evidence
 
