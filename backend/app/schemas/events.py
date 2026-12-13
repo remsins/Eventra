@@ -45,6 +45,14 @@ class EventCreateRequest(BaseModel):
         return value.astimezone(timezone.utc)
 
 
+class EventAddSeatsRequest(BaseModel):
+    """Validated input for adding seats to an existing event."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    seats: int = Field(gt=0, strict=True)
+
+
 class EventResponse(BaseModel):
     """Public event details returned by event endpoints."""
 
