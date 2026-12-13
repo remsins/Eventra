@@ -9,7 +9,7 @@ import AccountSettingsPanel from "./components/account/AccountSettingsPanel";
 import { AuthApiError, getCurrentUser, type CurrentUser } from "./lib/authApi";
 import SiteNavigation, { type SitePage } from "./components/navigation/SiteNavigation";
 
-const ACCESS_TOKEN_KEY = "event-booking-access-token";
+const ACCESS_TOKEN_KEY = "eventra-access-token";
 
 function App() {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
