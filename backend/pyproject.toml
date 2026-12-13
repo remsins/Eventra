@@ -9,6 +9,7 @@ dependencies = [
     "sqlalchemy>=2.0,<3.0",
     "psycopg[binary]>=3.2,<4.0",
     "alembic>=1.13,<2.0",
+    "pwdlib[argon2]>=0.4.2,<0.5",
 ]
 
 [project.optional-dependencies]
