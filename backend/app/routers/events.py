@@ -198,11 +198,26 @@ def delete_event(
     session: Session = Depends(get_db_session),
 ) -> None:
     """Delete an event when the requester has administrator privileges."""
-    event = session.get(Event, event_id)
+    event = session.scalar(
+        select(Event)
+        .where(Event.id == event_id)
+        .with_for_update()
+    )
     if event is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Event not found.",
+        )
+
+    existing_booking_id = session.scalar(
+        select(Booking.id)
+        .where(Booking.event_id == event_id)
+        .limit(1)
+    )
+    if existing_booking_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An event with existing bookings cannot be deleted.",
         )
 
     session.delete(event)
