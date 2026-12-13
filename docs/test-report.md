@@ -2,8 +2,8 @@
 
 **Execution date:** 13 December 2026  
 **Workflow:** Backend CI  
-**Workflow run:** [GitHub Actions run #49122827309](https://github.com/remsins/event-ticket-booking-system/actions/runs/49122827309)  
-**Tested commit:** `b5139577febc70209f40c8696cad1bd7f297ff71` (the head commit of PR #2, subsequently merged into `main` as `53674762e2d8937470b4f4f8c3b9c1e4c8849fe2`)
+**Workflow run:** [GitHub Actions run #49122827309](https://github.com/remsins/event-ticket-booking-system/actions/runs/49127130519)  
+**Tested commit:** `f1da04416a5ff5ebd611d1fe2bd3e3cfceb76cac` (submission PR #5; backend CI run #49127130519)
 
 ## Environment
 
@@ -20,7 +20,7 @@ The workflow provisions a PostgreSQL service, waits for its health check, instal
 ## Result
 
 <details>
-<summary>Backend test suite: 231 passed, 0 failed</summary>
+<summary>Backend test suite: 237 passed, 0 failed</summary>
 
 ```text
 ======================= 231 passed, 6 warnings in 9.13s ========================
@@ -28,11 +28,11 @@ The workflow provisions a PostgreSQL service, waits for its health check, instal
 
 </details>
 
-- **Passed:** 231
+- **Passed:** 237
 - **Failed:** 0
 - **Skipped:** 0
 - **Warnings:** 6
-- **Test duration:** 9.13 seconds
+- **Test duration:** 6.29 seconds
 
 The workflow completed successfully, including dependency installation, PostgreSQL initialization, database migrations, and the test-suite step.
 
@@ -47,7 +47,7 @@ These tests use unique records and remove the records they create. They run only
 
 ## Warnings
 
-The run completed successfully with six warnings. The pytest warning summary includes Starlette deprecation notices concerning the TestClient/httpx integration and the deprecated HTTP 422 status constant. The workflow also emitted runner/tooling deprecation notices. These warnings did not cause test failures, but should be reviewed during dependency and CI maintenance.
+The run completed successfully with six pytest warnings. The GitHub runner also reported that the current `actions/checkout@v4` and `actions/setup-python@v5` versions use Node.js 20, which is deprecated by the runner and is currently being forced to Node.js 24. The PostgreSQL service also emitted its standard local `trust`-authentication initialization warning. None of these warnings caused a test failure; the action versions should be updated as routine CI maintenance.
 
 ## Frontend checks
 
