@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_db_session
+from app.dependencies import get_current_user, get_db_session
 from app.models import User
 from app.schemas.auth import (
     TokenResponse,
@@ -91,3 +91,11 @@ def login_user(
         access_token=access_token,
         expires_in=expire_minutes * 60,
     )
+
+
+@router.get("/me", response_model=UserResponse)
+def get_current_user_profile(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Return the authenticated account's public profile and current role."""
+    return current_user
