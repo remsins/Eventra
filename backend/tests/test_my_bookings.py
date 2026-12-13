@@ -49,6 +49,11 @@ def my_bookings_client(monkeypatch):
             password_hash="unused-test-hash",
             role="admin",
         )
+        empty_user = User(
+            email="my.bookings.empty@example.com",
+            password_hash="unused-test-hash",
+            role="user",
+        )
         first_event = Event(
             event_code="MY-BOOKING-1",
             name="First Booking Event",
@@ -71,11 +76,19 @@ def my_bookings_client(monkeypatch):
             regular_user,
             second_user,
             admin_user,
+            empty_user,
             first_event,
             second_event,
         ])
         session.commit()
-        for item in (regular_user, second_user, admin_user, first_event, second_event):
+        for item in (
+            regular_user,
+            second_user,
+            admin_user,
+            empty_user,
+            first_event,
+            second_event,
+        ):
             session.refresh(item)
 
         now = datetime.now(timezone.utc)
@@ -115,6 +128,7 @@ def my_bookings_client(monkeypatch):
         regular_user_id = regular_user.id
         second_user_id = second_user.id
         admin_user_id = admin_user.id
+        empty_user_id = empty_user.id
         own_confirmed_id = own_confirmed_booking.id
         own_cancelled_id = own_cancelled_booking.id
 
@@ -134,6 +148,7 @@ def my_bookings_client(monkeypatch):
             regular_user_id,
             second_user_id,
             admin_user_id,
+            empty_user_id,
             own_confirmed_id,
             own_cancelled_id,
         )
@@ -157,7 +172,7 @@ def test_my_bookings_requires_authentication(my_bookings_client):
 
 
 def test_user_receives_only_their_own_bookings(my_bookings_client):
-    client, _, user_id, _, _, own_confirmed_id, own_cancelled_id = my_bookings_client
+    client, _, user_id, _, _, _, own_confirmed_id, own_cancelled_id = my_bookings_client
 
     response = client.get(
         "/api/bookings/me",
@@ -171,7 +186,7 @@ def test_user_receives_only_their_own_bookings(my_bookings_client):
 
 
 def test_my_bookings_are_ordered_newest_first(my_bookings_client):
-    client, _, user_id, _, _, own_confirmed_id, own_cancelled_id = my_bookings_client
+    client, _, user_id, _, _, _, own_confirmed_id, own_cancelled_id = my_bookings_client
 
     response = client.get(
         "/api/bookings/me",
@@ -186,7 +201,7 @@ def test_my_bookings_are_ordered_newest_first(my_bookings_client):
 
 
 def test_my_bookings_includes_confirmed_and_cancelled_records(my_bookings_client):
-    client, _, user_id, _, _, _, _ = my_bookings_client
+    client, _, user_id, _, _, _, _, _ = my_bookings_client
 
     response = client.get(
         "/api/bookings/me",
@@ -219,7 +234,7 @@ def test_my_bookings_returns_booking_price_and_ticket_snapshot(my_bookings_clien
 
 
 def test_admin_can_view_their_own_bookings(my_bookings_client):
-    client, session_factory, _, _, admin_user_id, _, _ = my_bookings_client
+    client, session_factory, _, _, admin_user_id, _, _, _, _ = my_bookings_client
 
     with session_factory() as session:
         admin_event = Event(
@@ -255,11 +270,11 @@ def test_admin_can_view_their_own_bookings(my_bookings_client):
 
 
 def test_user_with_no_bookings_receives_empty_list(my_bookings_client):
-    client, _, _, second_user_id, _, _, _ = my_bookings_client
+    client, _, _, _, _, empty_user_id, _, _ = my_bookings_client
 
     response = client.get(
         "/api/bookings/me",
-        headers=auth_headers(second_user_id),
+        headers=auth_headers(empty_user_id),
     )
 
     assert response.status_code == 200
