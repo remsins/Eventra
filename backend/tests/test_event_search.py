@@ -319,3 +319,104 @@ def test_search_events_rejects_invalid_filters(event_search_client, params):
     )
 
     assert response.status_code == 422
+
+
+
+def test_browse_events_requires_authentication(event_search_client):
+    client, _, _, _ = event_search_client
+
+    response = client.get("/api/events/browse")
+
+    assert response.status_code == 401
+
+
+def test_browse_events_returns_total_and_requested_page(event_search_client):
+    client, session_factory, regular_user_id, _ = event_search_client
+    add_search_sample_events(session_factory)
+
+    first_page = client.get(
+        "/api/events/browse",
+        params={"limit": 2, "sort_by": "price", "sort_order": "asc"},
+        headers=auth_headers(regular_user_id),
+    )
+    second_page = client.get(
+        "/api/events/browse",
+        params={"skip": 2, "limit": 2, "sort_by": "price", "sort_order": "asc"},
+        headers=auth_headers(regular_user_id),
+    )
+
+    assert first_page.status_code == 200
+    assert first_page.json()["total"] == 3
+    assert first_page.json()["skip"] == 0
+    assert first_page.json()["limit"] == 2
+    assert [item["event_code"] for item in first_page.json()["items"]] == [
+        "MUSIC-SEARCH",
+        "SPORT-SEARCH",
+    ]
+
+    assert second_page.status_code == 200
+    assert second_page.json()["total"] == 3
+    assert [item["event_code"] for item in second_page.json()["items"]] == [
+        "TECH-SEARCH"
+    ]
+
+
+def test_browse_events_sorts_names_descending(event_search_client):
+    client, session_factory, regular_user_id, _ = event_search_client
+    add_search_sample_events(session_factory)
+
+    response = client.get(
+        "/api/events/browse",
+        params={"sort_by": "name", "sort_order": "desc"},
+        headers=auth_headers(regular_user_id),
+    )
+
+    assert response.status_code == 200
+    assert [item["event_code"] for item in response.json()["items"]] == [
+        "TECH-SEARCH",
+        "MUSIC-SEARCH",
+        "SPORT-SEARCH",
+    ]
+
+
+def test_browse_events_applies_filters_before_counting(event_search_client):
+    client, session_factory, regular_user_id, _ = event_search_client
+    add_search_sample_events(session_factory)
+
+    response = client.get(
+        "/api/events/browse",
+        params={"venue": "central", "min_price": "400", "max_price": "800"},
+        headers=auth_headers(regular_user_id),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+    assert [item["event_code"] for item in response.json()["items"]] == [
+        "MUSIC-SEARCH",
+        "SPORT-SEARCH",
+    ]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"sort_by": "venue"},
+        {"sort_order": "sideways"},
+        {"skip": "-1"},
+        {"limit": "0"},
+        {"limit": "101"},
+        {"min_price": "100", "max_price": "50"},
+    ],
+)
+def test_browse_events_rejects_invalid_pagination_or_sort_options(
+    event_search_client, params
+):
+    client, _, regular_user_id, _ = event_search_client
+
+    response = client.get(
+        "/api/events/browse",
+        params=params,
+        headers=auth_headers(regular_user_id),
+    )
+
+    assert response.status_code == 422

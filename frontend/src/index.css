@@ -3646,3 +3646,131 @@ a {
     text-align: left;
   }
 }
+
+
+/* Paginated and sortable event discovery */
+.event-browse-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.9rem;
+}
+
+.event-browse-toolbar .live-events-results-count {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.event-browse-toolbar .live-events-results-count strong {
+  color: #e7defa;
+  font-weight: 700;
+}
+
+.event-browse-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.event-browse-select {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #938ba5;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.event-browse-select select {
+  min-height: 2.4rem;
+  max-width: 13rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0.65rem;
+  outline: 0;
+  background: rgb(4 3 12 / 42%);
+  color: #eee9f8;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 0.65rem;
+}
+
+.event-browse-select select:focus {
+  border-color: rgb(167 139 250 / 55%);
+  box-shadow: 0 0 0 3px rgb(139 92 246 / 10%);
+}
+
+.event-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  color: #9d95ad;
+  font-size: 0.68rem;
+}
+
+.event-pagination > span strong {
+  color: #e8e0f7;
+}
+
+.event-page-button {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgb(167 139 250 / 20%);
+  border-radius: 0.7rem;
+  background: rgb(139 92 246 / 7%);
+  color: #d7c9f4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 650;
+}
+
+.event-page-button:hover:not(:disabled) {
+  background: rgb(139 92 246 / 14%);
+}
+
+.event-page-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.event-page-button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .event-browse-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .event-browse-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .event-browse-select {
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  .event-browse-select select {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .event-pagination {
+    gap: 0.55rem;
+  }
+
+  .event-page-button {
+    padding-inline: 0.6rem;
+  }
+}

@@ -67,3 +67,13 @@ class EventResponse(BaseModel):
     ticket_price: Decimal
     seats_available: int
     created_at: datetime
+
+
+
+class EventPageResponse(BaseModel):
+    """Paginated event discovery results and their total count."""
+
+    items: list[EventResponse]
+    total: int = Field(ge=0)
+    skip: int = Field(ge=0)
+    limit: int = Field(ge=1)

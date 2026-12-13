@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ApiRequestError,
+  browseUpcomingEvents,
   createEventBooking,
   searchUpcomingEvents,
   type BookingRecord,
@@ -13,6 +14,26 @@ type LiveEventsSectionProps = {
   onRequestLogin: () => void;
   onSessionExpired: () => void;
   onViewBookings: () => void;
+};
+
+type EventSortOption =
+  | "date-asc"
+  | "date-desc"
+  | "name-asc"
+  | "name-desc"
+  | "price-asc"
+  | "price-desc";
+
+const EVENT_SORT_OPTIONS: Record<
+  EventSortOption,
+  { sortBy: "date" | "name" | "price"; sortOrder: "asc" | "desc" }
+> = {
+  "date-asc": { sortBy: "date", sortOrder: "asc" },
+  "date-desc": { sortBy: "date", sortOrder: "desc" },
+  "name-asc": { sortBy: "name", sortOrder: "asc" },
+  "name-desc": { sortBy: "name", sortOrder: "desc" },
+  "price-asc": { sortBy: "price", sortOrder: "asc" },
+  "price-desc": { sortBy: "price", sortOrder: "desc" },
 };
 
 type BookingReview = {
@@ -113,6 +134,10 @@ function LiveEventsSection({
   onViewBookings,
 }: LiveEventsSectionProps) {
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
+  const [totalEvents, setTotalEvents] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(9);
+  const [sortOption, setSortOption] = useState<EventSortOption>("date-asc");
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filterError, setFilterError] = useState<string | null>(null);
@@ -125,6 +150,9 @@ function LiveEventsSection({
   const [maxPriceFilter, setMaxPriceFilter] = useState("");
   const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(totalEvents / pageSize));
+  const firstResult = totalEvents === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const lastResult = Math.min(currentPage * pageSize, totalEvents);
   const filtersActive = Boolean(
     nameFilter.trim() ||
     venueFilter.trim() ||
@@ -147,6 +175,7 @@ function LiveEventsSection({
 
     if (!isAuthenticated || !accessToken) {
       setEvents([]);
+      setTotalEvents(0);
       setCategoryOptions([]);
       setLoadError(null);
       setFilterError(null);
@@ -182,22 +211,38 @@ function LiveEventsSection({
       setLoadError(null);
 
       try {
-        const results = await searchUpcomingEvents(accessToken, {
-          name: nameFilter,
-          venue: venueFilter,
-          category: categoryFilter,
-          startDate: startDateFilter,
-          endDate: endDateFilter,
-          minPrice: minPriceFilter,
-          maxPrice: maxPriceFilter,
-        });
+        const sort = EVENT_SORT_OPTIONS[sortOption];
+        const [results, categoryResults] = await Promise.all([
+          browseUpcomingEvents(
+            accessToken,
+            {
+              name: nameFilter,
+              venue: venueFilter,
+              category: categoryFilter,
+              startDate: startDateFilter,
+              endDate: endDateFilter,
+              minPrice: minPriceFilter,
+              maxPrice: maxPriceFilter,
+            },
+            {
+              skip: (currentPage - 1) * pageSize,
+              limit: pageSize,
+              sortBy: sort.sortBy,
+              sortOrder: sort.sortOrder,
+            },
+          ),
+          !filtersActive
+            ? searchUpcomingEvents(accessToken, {})
+            : Promise.resolve(null),
+        ]);
 
         if (isCurrent) {
-          setEvents(results);
+          setEvents(results.items);
+          setTotalEvents(results.total);
 
-          if (!filtersActive) {
+          if (categoryResults) {
             const uniqueCategories = Array.from(
-              new Set(results.map((event) => event.category)),
+              new Set(categoryResults.map((event) => event.category)),
             ).sort((a, b) => a.localeCompare(b));
             setCategoryOptions(uniqueCategories);
           }
@@ -236,6 +281,9 @@ function LiveEventsSection({
     minPriceFilter,
     maxPriceFilter,
     filtersActive,
+    currentPage,
+    pageSize,
+    sortOption,
   ]);
 
   function openEventDetails(event: UpcomingEvent) {
@@ -353,7 +401,7 @@ function LiveEventsSection({
               <input
                 type="search"
                 value={nameFilter}
-                onChange={(event) => setNameFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setNameFilter(event.target.value); }}
                 placeholder="Search event name..."
                 maxLength={200}
               />
@@ -364,7 +412,7 @@ function LiveEventsSection({
               <input
                 type="search"
                 value={venueFilter}
-                onChange={(event) => setVenueFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setVenueFilter(event.target.value); }}
                 placeholder="Search venue..."
                 maxLength={255}
               />
@@ -374,7 +422,7 @@ function LiveEventsSection({
               <span>Category</span>
               <select
                 value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setCategoryFilter(event.target.value); }}
               >
                 <option value="">All categories</option>
                 {categoryOptions.map((category) => (
@@ -388,7 +436,7 @@ function LiveEventsSection({
               <input
                 type="date"
                 value={startDateFilter}
-                onChange={(event) => setStartDateFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setStartDateFilter(event.target.value); }}
               />
             </label>
 
@@ -397,7 +445,7 @@ function LiveEventsSection({
               <input
                 type="date"
                 value={endDateFilter}
-                onChange={(event) => setEndDateFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setEndDateFilter(event.target.value); }}
               />
             </label>
 
@@ -408,7 +456,7 @@ function LiveEventsSection({
                 min="0"
                 step="0.01"
                 value={minPriceFilter}
-                onChange={(event) => setMinPriceFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setMinPriceFilter(event.target.value); }}
                 placeholder="No minimum"
               />
             </label>
@@ -420,7 +468,7 @@ function LiveEventsSection({
                 min="0"
                 step="0.01"
                 value={maxPriceFilter}
-                onChange={(event) => setMaxPriceFilter(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setMaxPriceFilter(event.target.value); }}
                 placeholder="No maximum"
               />
             </label>
@@ -431,7 +479,9 @@ function LiveEventsSection({
                 className="event-filter-reset"
                 disabled={!filtersActive}
                 onClick={() => {
-                  setNameFilter("");
+                  setCurrentPage(1);
+                  setCurrentPage(1);
+                setNameFilter("");
                   setVenueFilter("");
                   setCategoryFilter("");
                   setStartDateFilter("");
@@ -488,6 +538,7 @@ function LiveEventsSection({
               type="button"
               className="event-empty-reset"
               onClick={() => {
+                setCurrentPage(1);
                 setNameFilter("");
                 setVenueFilter("");
                 setCategoryFilter("");
@@ -503,10 +554,49 @@ function LiveEventsSection({
         </div>
       ) : (
         <>
-          <p className="live-events-results-count" role="status" aria-live="polite">
-            {events.length} {events.length === 1 ? "event" : "events"} found
-            {filtersActive ? " with the selected filters" : ""}
-          </p>
+          <div className="event-browse-toolbar">
+            <p className="live-events-results-count" role="status" aria-live="polite">
+              Showing <strong>{firstResult}–{lastResult}</strong> of{" "}
+              <strong>{totalEvents}</strong> {totalEvents === 1 ? "event" : "events"}
+              {filtersActive ? " matching your filters" : ""}
+            </p>
+            <div className="event-browse-controls">
+              <label className="event-browse-select">
+                <span>Sort by</span>
+                <select
+                  value={sortOption}
+                  onChange={(event) => {
+                    setCurrentPage(1);
+                    setSortOption(event.target.value as EventSortOption);
+                  }}
+                  aria-label="Sort events"
+                >
+                  <option value="date-asc">Date: soonest first</option>
+                  <option value="date-desc">Date: latest first</option>
+                  <option value="name-asc">Name: A to Z</option>
+                  <option value="name-desc">Name: Z to A</option>
+                  <option value="price-asc">Price: low to high</option>
+                  <option value="price-desc">Price: high to low</option>
+                </select>
+              </label>
+              <label className="event-browse-select">
+                <span>Show</span>
+                <select
+                  value={pageSize}
+                  onChange={(event) => {
+                    setCurrentPage(1);
+                    setPageSize(Number(event.target.value));
+                  }}
+                  aria-label="Events per page"
+                >
+                  <option value={6}>6</option>
+                  <option value={9}>9</option>
+                  <option value={12}>12</option>
+                  <option value={24}>24</option>
+                </select>
+              </label>
+            </div>
+          </div>
           <div className="live-events-grid">
             {events.map((event) => (
               <EventBookingCard
@@ -516,6 +606,25 @@ function LiveEventsSection({
               />
             ))}
           </div>
+          <nav className="event-pagination" aria-label="Event result pages">
+            <button
+              type="button"
+              className="event-page-button"
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+              disabled={currentPage === 1 || isLoading}
+            >
+              ← Previous
+            </button>
+            <span aria-live="polite">Page <strong>{currentPage}</strong> of <strong>{pageCount}</strong></span>
+            <button
+              type="button"
+              className="event-page-button"
+              onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))}
+              disabled={currentPage >= pageCount || isLoading}
+            >
+              Next →
+            </button>
+          </nav>
         </>
       )}
 

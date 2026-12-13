@@ -173,3 +173,53 @@ export function searchUpcomingEvents(
     accessToken,
   );
 }
+
+
+export type EventBrowsePage = {
+  items: UpcomingEvent[];
+  total: number;
+  skip: number;
+  limit: number;
+};
+
+export type EventBrowseOptions = {
+  skip: number;
+  limit: number;
+  sortBy: "date" | "name" | "price";
+  sortOrder: "asc" | "desc";
+};
+
+export function browseUpcomingEvents(
+  accessToken: string,
+  filters: EventSearchFilters,
+  options: EventBrowseOptions,
+) {
+  const params = new URLSearchParams({
+    skip: String(options.skip),
+    limit: String(options.limit),
+    sort_by: options.sortBy,
+    sort_order: options.sortOrder,
+  });
+
+  if (filters.name?.trim()) params.set("name", filters.name.trim());
+  if (filters.venue?.trim()) params.set("venue", filters.venue.trim());
+  if (filters.category) params.set("category", filters.category);
+
+  if (filters.startDate) {
+    const start = new Date(filters.startDate + "T00:00:00");
+    params.set("start_date", start.toISOString());
+  }
+
+  if (filters.endDate) {
+    const end = new Date(filters.endDate + "T23:59:59.999");
+    params.set("end_date", end.toISOString());
+  }
+
+  if (filters.minPrice?.trim()) params.set("min_price", filters.minPrice.trim());
+  if (filters.maxPrice?.trim()) params.set("max_price", filters.maxPrice.trim());
+
+  return authenticatedRequest<EventBrowsePage>(
+    "/api/events/browse?" + params.toString(),
+    accessToken,
+  );
+}
