@@ -234,7 +234,7 @@ def test_my_bookings_returns_booking_price_and_ticket_snapshot(my_bookings_clien
 
 
 def test_admin_can_view_their_own_bookings(my_bookings_client):
-    client, session_factory, _, _, admin_user_id, _, _, _, _ = my_bookings_client
+    client, session_factory, _, _, admin_user_id, _, _, _ = my_bookings_client
 
     with session_factory() as session:
         admin_event = Event(
