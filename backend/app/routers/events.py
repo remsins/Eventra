@@ -136,6 +136,52 @@ def search_events(
     return list(session.scalars(statement).all())
 
 
+@router.put(
+    "/{event_id}",
+    response_model=EventResponse,
+)
+def update_event(
+    event_id: int,
+    event_data: EventCreateRequest,
+    current_admin: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_db_session),
+) -> Event:
+    """Replace an event's details when the requester is an administrator."""
+    event = session.get(Event, event_id)
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+
+    duplicate_event = session.scalar(
+        select(Event).where(
+            func.upper(Event.event_code) == event_data.event_code,
+            Event.id != event_id,
+        )
+    )
+    if duplicate_event is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An event with this event code already exists.",
+        )
+
+    for field, value in event_data.model_dump().items():
+        setattr(event, field, value)
+
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An event with this event code already exists.",
+        ) from None
+
+    session.refresh(event)
+    return event
+
+
 @router.post(
     "",
     response_model=EventResponse,
