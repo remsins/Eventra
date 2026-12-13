@@ -182,6 +182,28 @@ def update_event(
     return event
 
 
+@router.delete(
+    "/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+def delete_event(
+    event_id: int,
+    current_admin: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_db_session),
+) -> None:
+    """Delete an event when the requester has administrator privileges."""
+    event = session.get(Event, event_id)
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+
+    session.delete(event)
+    session.commit()
+
+
 @router.post(
     "",
     response_model=EventResponse,
