@@ -26,6 +26,33 @@ pytest -v
 
 The PostgreSQL integration test executes `SELECT 1` against the configured database. It is skipped when `DATABASE_URL` is not set.
 
+## Authentication API
+
+The registration endpoint is:
+
+```http
+POST /api/auth/register
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "email": "user@example.com",
+  "password": "a-secure-password"
+}
+```
+
+The email address is validated and normalized to lowercase. Passwords must contain between 8 and 128 characters and are stored as Argon2id hashes. The endpoint creates standard user accounts only; caller-supplied extra fields such as `role` are rejected.
+
+Responses:
+- `201 Created`: account created; returns the user ID, email, role, and creation timestamp.
+- `409 Conflict`: an account with that email already exists.
+- `422 Unprocessable Entity`: request validation failed.
+
+Password values and password hashes are never included in the response.
+
 ## Database Migrations
 
 Alembic configuration lives in `alembic.ini`, and migration scripts live in `migrations/`. The migration environment uses the shared SQLAlchemy model metadata and reads `DATABASE_URL` from the environment.
