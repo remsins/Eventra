@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: event-booking-db
+    container_name: eventra-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: event_booking

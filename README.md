@@ -1,9 +1,9 @@
-# Event Ticket Booking System
+# EVENTRA — Event Discovery & Ticket Booking
 
-A full-stack event discovery and ticket booking application built with React, TypeScript, FastAPI, and PostgreSQL. It supports authenticated ticket bookings, cancellation, printable booking tickets, and an administrator workspace for event and booking management.
+**EVENTRA** is a full-stack event discovery and ticket booking platform built with React, TypeScript, FastAPI, and PostgreSQL. It supports authenticated ticket bookings, cancellation, printable booking tickets, and an administrator workspace for event and booking management.
 
-![Backend CI](https://github.com/remsins/event-ticket-booking-system/actions/workflows/backend-tests.yml/badge.svg?branch=main)
-![Frontend CI](https://github.com/remsins/event-ticket-booking-system/actions/workflows/frontend-checks.yml/badge.svg?branch=main)
+![Backend CI](https://github.com/remsins/EVENTRA/actions/workflows/backend-tests.yml/badge.svg?branch=main)
+![Frontend CI](https://github.com/remsins/EVENTRA/actions/workflows/frontend-checks.yml/badge.svg?branch=main)
 
 ## Features
 
@@ -67,8 +67,8 @@ The commands below assume a Linux/macOS shell and that Docker is running.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/remsins/event-ticket-booking-system.git
-cd event-ticket-booking-system
+git clone https://github.com/remsins/EVENTRA.git
+cd EVENTRA
 ```
 
 ### 2. Start PostgreSQL
@@ -137,7 +137,7 @@ Useful backend URLs:
 Open a second terminal at the repository root:
 
 ```bash
-cd event-ticket-booking-system/frontend
+cd EVENTRA/frontend
 npm install
 npm run dev
 ```

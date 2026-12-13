@@ -27,7 +27,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Event Ticket Booking System API",
+    title="EVENTRA API",
     version="0.1.0",
     lifespan=lifespan,
 )

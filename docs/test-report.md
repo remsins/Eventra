@@ -1,8 +1,8 @@
-# Automated Test Report
+# EVENTRA — Automated Test Report
 
 **Execution date:** 13 December 2026  
 **Workflow:** Backend CI  
-**Workflow run:** [GitHub Actions run #49127130519](https://github.com/remsins/event-ticket-booking-system/actions/runs/49127130519)  
+**Workflow run:** [GitHub Actions run #49127130519](https://github.com/remsins/EVENTRA/actions/runs/49127130519)  
 **Tested commit:** `f1da04416a5ff5ebd611d1fe2bd3e3cfceb76cac` (submission PR #5; backend CI run #49127130519)
 
 ## Environment
@@ -51,4 +51,4 @@ The run completed successfully with six pytest warnings. The GitHub runner also 
 
 ## Frontend checks
 
-Frontend verification is performed separately by the [Frontend CI workflow](https://github.com/remsins/event-ticket-booking-system/actions/workflows/frontend-checks.yml). It runs the TypeScript check and production Vite build. This report records the backend PostgreSQL test run only; it does not claim a frontend test count.
+Frontend verification is performed separately by the [Frontend CI workflow](https://github.com/remsins/EVENTRA/actions/workflows/frontend-checks.yml). It runs the TypeScript check and production Vite build. This report records the backend PostgreSQL test run only; it does not claim a frontend test count.

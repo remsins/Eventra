@@ -1,4 +1,4 @@
-# Frontend
+# EVENTRA Frontend
 
 The frontend is built with React, TypeScript, Vite, and Tailwind CSS.
 
