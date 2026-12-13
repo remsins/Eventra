@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,7 +12,11 @@ from app.dependencies import (
     get_db_session,
 )
 from app.models import Event, User
-from app.schemas.events import EventCreateRequest, EventResponse
+from app.schemas.events import (
+    EventAddSeatsRequest,
+    EventCreateRequest,
+    EventResponse,
+)
 
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
@@ -202,6 +206,34 @@ def delete_event(
 
     session.delete(event)
     session.commit()
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse,
+)
+def add_event_seats(
+    event_id: int,
+    seats_data: EventAddSeatsRequest,
+    current_admin: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_db_session),
+) -> Event:
+    """Increase an event's available seats for an administrator."""
+    result = session.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(seats_available=Event.seats_available + seats_data.seats)
+    )
+
+    if result.rowcount == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+
+    session.commit()
+    updated_event = session.get(Event, event_id)
+    return updated_event
 
 
 @router.post(
