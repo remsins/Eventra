@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ApiRequestError,
   createEventBooking,
-  getUpcomingEvents,
+  searchUpcomingEvents,
   type BookingRecord,
   type UpcomingEvent,
 } from "../../lib/bookingsApi";
@@ -137,7 +137,25 @@ function LiveEventsSection({
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [filterError, setFilterError] = useState<string | null>(null);
+  const [nameFilter, setNameFilter] = useState("");
+  const [venueFilter, setVenueFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
+  const [minPriceFilter, setMinPriceFilter] = useState("");
+  const [maxPriceFilter, setMaxPriceFilter] = useState("");
+  const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const filtersActive = Boolean(
+    nameFilter.trim() ||
+    venueFilter.trim() ||
+    categoryFilter ||
+    startDateFilter ||
+    endDateFilter ||
+    minPriceFilter.trim() ||
+    maxPriceFilter.trim()
+  );
   const [review, setReview] = useState<BookingReview | null>(null);
   const [confirmation, setConfirmation] = useState<BookingRecord | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -149,21 +167,60 @@ function LiveEventsSection({
 
     if (!isAuthenticated || !accessToken) {
       setEvents([]);
+      setCategoryOptions([]);
       setLoadError(null);
+      setFilterError(null);
       setIsLoading(false);
       return () => {
         isCurrent = false;
       };
     }
 
-    async function loadEvents() {
+    const minimum = minPriceFilter.trim() ? Number(minPriceFilter) : null;
+    const maximum = maxPriceFilter.trim() ? Number(maxPriceFilter) : null;
+
+    if (minimum !== null && maximum !== null && minimum > maximum) {
+      setFilterError("Minimum price cannot be greater than maximum price.");
+      setIsLoading(false);
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    if (startDateFilter && endDateFilter && startDateFilter > endDateFilter) {
+      setFilterError("The start date must be on or before the end date.");
+      setIsLoading(false);
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    setFilterError(null);
+
+    const searchTimer = window.setTimeout(async () => {
       setIsLoading(true);
       setLoadError(null);
 
       try {
-        const upcomingEvents = await getUpcomingEvents(accessToken);
+        const results = await searchUpcomingEvents(accessToken, {
+          name: nameFilter,
+          venue: venueFilter,
+          category: categoryFilter,
+          startDate: startDateFilter,
+          endDate: endDateFilter,
+          minPrice: minPriceFilter,
+          maxPrice: maxPriceFilter,
+        });
+
         if (isCurrent) {
-          setEvents(upcomingEvents);
+          setEvents(results);
+
+          if (!filtersActive) {
+            const uniqueCategories = Array.from(
+              new Set(results.map((event) => event.category)),
+            ).sort((a, b) => a.localeCompare(b));
+            setCategoryOptions(uniqueCategories);
+          }
         }
       } catch (error) {
         if (!isCurrent) return;
@@ -172,7 +229,7 @@ function LiveEventsSection({
           onSessionExpired();
         } else {
           setLoadError(
-            error instanceof Error ? error.message : "Could not load upcoming events.",
+            error instanceof Error ? error.message : "Could not search upcoming events.",
           );
         }
       } finally {
@@ -180,14 +237,26 @@ function LiveEventsSection({
           setIsLoading(false);
         }
       }
-    }
-
-    void loadEvents();
+    }, filtersActive ? 300 : 0);
 
     return () => {
       isCurrent = false;
+      window.clearTimeout(searchTimer);
     };
-  }, [accessToken, isAuthenticated, onSessionExpired, refreshVersion]);
+  }, [
+    accessToken,
+    isAuthenticated,
+    onSessionExpired,
+    refreshVersion,
+    nameFilter,
+    venueFilter,
+    categoryFilter,
+    startDateFilter,
+    endDateFilter,
+    minPriceFilter,
+    maxPriceFilter,
+    filtersActive,
+  ]);
 
   function openReview(event: UpcomingEvent, tickets: number) {
     setReview({ event, tickets });
@@ -274,6 +343,115 @@ function LiveEventsSection({
         )}
       </div>
 
+
+      {isAuthenticated && (
+        <div className="event-filter-panel" aria-label="Filter upcoming events">
+          <div className="event-filter-grid">
+            <label className="event-filter-field">
+              <span>Event name</span>
+              <input
+                type="search"
+                value={nameFilter}
+                onChange={(event) => setNameFilter(event.target.value)}
+                placeholder="Search event name..."
+                maxLength={200}
+              />
+            </label>
+
+            <label className="event-filter-field">
+              <span>Venue</span>
+              <input
+                type="search"
+                value={venueFilter}
+                onChange={(event) => setVenueFilter(event.target.value)}
+                placeholder="Search venue..."
+                maxLength={255}
+              />
+            </label>
+
+            <label className="event-filter-field">
+              <span>Category</span>
+              <select
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+              >
+                <option value="">All categories</option>
+                {categoryOptions.map((category) => (
+                  <option value={category} key={category}>{category}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="event-filter-field">
+              <span>From date</span>
+              <input
+                type="date"
+                value={startDateFilter}
+                onChange={(event) => setStartDateFilter(event.target.value)}
+              />
+            </label>
+
+            <label className="event-filter-field">
+              <span>Until date</span>
+              <input
+                type="date"
+                value={endDateFilter}
+                onChange={(event) => setEndDateFilter(event.target.value)}
+              />
+            </label>
+
+            <label className="event-filter-field">
+              <span>Minimum price (₹)</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={minPriceFilter}
+                onChange={(event) => setMinPriceFilter(event.target.value)}
+                placeholder="No minimum"
+              />
+            </label>
+
+            <label className="event-filter-field">
+              <span>Maximum price (₹)</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={maxPriceFilter}
+                onChange={(event) => setMaxPriceFilter(event.target.value)}
+                placeholder="No maximum"
+              />
+            </label>
+
+            <div className="event-filter-reset-wrap">
+              <button
+                type="button"
+                className="event-filter-reset"
+                disabled={!filtersActive}
+                onClick={() => {
+                  setNameFilter("");
+                  setVenueFilter("");
+                  setCategoryFilter("");
+                  setStartDateFilter("");
+                  setEndDateFilter("");
+                  setMinPriceFilter("");
+                  setMaxPriceFilter("");
+                  setFilterError(null);
+                }}
+              >
+                Reset filters
+              </button>
+            </div>
+          </div>
+
+          {filterError && <p className="event-filter-error" role="alert">{filterError}</p>}
+          <p className="event-filter-hint">
+            Search and filters are applied to live event data from the server.
+          </p>
+        </div>
+      )}
+
       {!isAuthenticated ? (
         <div className="live-events-gate">
           <span className="live-events-gate-mark" aria-hidden="true">✦</span>
@@ -298,18 +476,42 @@ function LiveEventsSection({
       ) : events.length === 0 ? (
         <div className="live-events-empty">
           <span className="live-events-gate-mark" aria-hidden="true">✦</span>
-          <h3>No upcoming events published yet</h3>
+          <h3>{filtersActive ? "No events match these filters" : "No upcoming events published yet"}</h3>
           <p>
-            When an administrator publishes an event, it will appear here with live
-            ticket availability.
+            {filtersActive
+              ? "Try changing your search or resetting the filters to see more events."
+              : "When an administrator publishes an event, it will appear here with live ticket availability."}
           </p>
+          {filtersActive && (
+            <button
+              type="button"
+              className="event-empty-reset"
+              onClick={() => {
+                setNameFilter("");
+                setVenueFilter("");
+                setCategoryFilter("");
+                setStartDateFilter("");
+                setEndDateFilter("");
+                setMinPriceFilter("");
+                setMaxPriceFilter("");
+              }}
+            >
+              Reset filters
+            </button>
+          )}
         </div>
       ) : (
-        <div className="live-events-grid">
-          {events.map((event) => (
-            <EventBookingCard key={event.id} event={event} onReview={openReview} />
-          ))}
-        </div>
+        <>
+          <p className="live-events-results-count" role="status" aria-live="polite">
+            {events.length} {events.length === 1 ? "event" : "events"} found
+            {filtersActive ? " with the selected filters" : ""}
+          </p>
+          <div className="live-events-grid">
+            {events.map((event) => (
+              <EventBookingCard key={event.id} event={event} onReview={openReview} />
+            ))}
+          </div>
+        </>
       )}
 
       {review && (

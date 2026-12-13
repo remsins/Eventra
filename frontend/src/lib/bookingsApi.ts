@@ -133,3 +133,43 @@ export function createEventBooking(
     { tickets },
   );
 }
+
+
+export type EventSearchFilters = {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: string;
+  endDate?: string;
+  minPrice?: string;
+  maxPrice?: string;
+};
+
+export function searchUpcomingEvents(
+  accessToken: string,
+  filters: EventSearchFilters,
+) {
+  const params = new URLSearchParams({ skip: "0", limit: "100" });
+
+  if (filters.name?.trim()) params.set("name", filters.name.trim());
+  if (filters.venue?.trim()) params.set("venue", filters.venue.trim());
+  if (filters.category) params.set("category", filters.category);
+
+  if (filters.startDate) {
+    const start = new Date(filters.startDate + "T00:00:00");
+    params.set("start_date", start.toISOString());
+  }
+
+  if (filters.endDate) {
+    const end = new Date(filters.endDate + "T23:59:59.999");
+    params.set("end_date", end.toISOString());
+  }
+
+  if (filters.minPrice?.trim()) params.set("min_price", filters.minPrice.trim());
+  if (filters.maxPrice?.trim()) params.set("max_price", filters.maxPrice.trim());
+
+  return authenticatedRequest<UpcomingEvent[]>(
+    "/api/events/search?" + params.toString(),
+    accessToken,
+  );
+}
