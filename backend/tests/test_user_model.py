@@ -27,7 +27,7 @@ def test_user_model_supports_user_and_admin_roles():
 
     assert "user" in str(role_constraint.sqltext)
     assert "admin" in str(role_constraint.sqltext)
-    assert User.role.default.arg == "user"
+    assert User.__table__.columns["role"].default.arg == "user"
 
 
 def test_user_model_tracks_creation_time():
