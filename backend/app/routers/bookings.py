@@ -1,13 +1,18 @@
 from datetime import datetime, timezone
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_user, get_db_session
+from app.dependencies import get_current_admin_user, get_current_user, get_db_session
 from app.models import Booking, Event, User
-from app.schemas.bookings import BookingResponse, BookingTicketResponse
-
+from app.schemas.bookings import (
+    AdminBookingPageResponse,
+    AdminBookingResponse,
+    BookingResponse,
+    BookingTicketResponse,
+)
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
 
@@ -27,6 +32,73 @@ def get_my_bookings(
         .order_by(Booking.booked_at.desc(), Booking.id.desc())
     )
     return list(session.scalars(statement).all())
+
+
+
+@router.get(
+    "/admin",
+    response_model=AdminBookingPageResponse,
+)
+def list_all_bookings_for_admin(
+    current_admin: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_db_session),
+    booking_status: Literal["confirmed", "cancelled"] | None = Query(default=None),
+    event_id: int | None = Query(default=None, ge=1),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
+) -> AdminBookingPageResponse:
+    """Return a filtered, paginated register of all event bookings."""
+    conditions = []
+    if booking_status is not None:
+        conditions.append(Booking.status == booking_status)
+    if event_id is not None:
+        conditions.append(Booking.event_id == event_id)
+
+    total = session.scalar(
+        select(func.count(Booking.id))
+        .join(User, User.id == Booking.user_id)
+        .join(Event, Event.id == Booking.event_id)
+        .where(*conditions)
+    ) or 0
+
+    rows = session.execute(
+        select(
+            Booking,
+            User.email,
+            Event.event_code,
+            Event.name,
+            Event.starts_at,
+        )
+        .join(User, User.id == Booking.user_id)
+        .join(Event, Event.id == Booking.event_id)
+        .where(*conditions)
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+        .offset(skip)
+        .limit(limit)
+    ).all()
+
+    items = [
+        AdminBookingResponse(
+            id=booking.id,
+            attendee_email=email,
+            event_id=booking.event_id,
+            event_code=event_code,
+            event_name=event_name,
+            event_starts_at=event_starts_at,
+            tickets=booking.tickets,
+            total_price=booking.total_price,
+            booked_at=booking.booked_at,
+            status=booking.status,
+        )
+        for booking, email, event_code, event_name, event_starts_at in rows
+    ]
+
+    return AdminBookingPageResponse(
+        items=items,
+        total=total,
+        skip=skip,
+        limit=limit,
+    )
 
 
 @router.get(
