@@ -109,6 +109,32 @@ Responses:
 - `401 Unauthorized`: missing or invalid access token.
 - `422 Unprocessable Entity`: invalid pagination values.
 
+### Search Upcoming Events
+
+```http
+GET /api/events/search?name=music&venue=central&category=concert&skip=0&limit=20
+Authorization: Bearer <access-token>
+```
+
+The endpoint is available to any authenticated user. It searches upcoming events and returns matches ordered by start time, earliest first. All filters are optional and can be combined:
+
+- `name`: case-insensitive partial match against the event name.
+- `venue`: case-insensitive partial match against the venue.
+- `category`: case-insensitive exact match against the event category.
+- `start_date`: inclusive lower bound for the event start time. Supply an ISO 8601 datetime with a timezone.
+- `end_date`: inclusive upper bound for the event start time. Supply an ISO 8601 datetime with a timezone.
+- `min_price`: inclusive minimum ticket price; must be non-negative and have at most two decimal places.
+- `max_price`: inclusive maximum ticket price; must be non-negative and have at most two decimal places.
+- `skip`: number of matching events to skip; defaults to `0` and cannot be negative.
+- `limit`: maximum number of matching events to return; defaults to `20` and must be between `1` and `100`.
+
+The start date cannot be later than the end date, and the minimum price cannot exceed the maximum price. The endpoint returns an empty array when no upcoming events match.
+
+Responses:
+- `200 OK`: matching upcoming events returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `422 Unprocessable Entity`: invalid filter or pagination values.
+
 ### Create an Event (Admin Only)
 
 ```http
