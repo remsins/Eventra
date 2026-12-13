@@ -210,7 +210,11 @@ npm run typecheck
 npm run build
 ```
 
-### Continuous integration
+### Test report
+
+The most recent recorded PostgreSQL-backed backend test run is documented in [docs/test-report.md](docs/test-report.md). It covers 231 passing tests, including the concurrent last-seat booking and duplicate-cancellation scenarios.
+
+## Continuous integration
 
 GitHub Actions runs:
 - Backend tests against PostgreSQL 16, including Alembic migrations and the pytest suite.
