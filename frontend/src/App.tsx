@@ -19,55 +19,6 @@ function App() {
     () => Boolean(window.sessionStorage.getItem(ACCESS_TOKEN_KEY)),
   );
 
-
-
-  function handleAuthenticated(token: string) {
-    window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
-    setIsAuthenticated(true);
-    setCurrentUser(null);
-    setAuthMode(null);
-    void getCurrentUser(token).then(setCurrentUser).catch((error: unknown) => {
-      if (error instanceof AuthApiError && error.status === 401) handleSessionExpired();
-    });
-    if (returnToBookingsAfterLogin) {
-      setActivePage("bookings");
-      setReturnToBookingsAfterLogin(false);
-    }
-  }
-
-  function handleOpenDiscover() {
-    setActivePage("discover");
-    setAuthMode(null);
-    setReturnToBookingsAfterLogin(false);
-  }
-
-  function handleOpenBookings() {
-    setAuthMode(null);
-    if (isAuthenticated) {
-      setActivePage("bookings");
-      return;
-    }
-
-    setReturnToBookingsAfterLogin(true);
-    setAuthMode("login");
-  }
-
-  function handleOpenAdmin() {
-    if (currentUser?.role === "admin") {
-      setActivePage("admin");
-      setAuthMode(null);
-    }
-  }
-
-  function handleLogout() {
-    window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
-    setIsAuthenticated(false);
-    setCurrentUser(null);
-    setActivePage("discover");
-    setAuthMode(null);
-    setReturnToBookingsAfterLogin(false);
-  }
-
   const handleSessionExpired = useCallback(() => {
     window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     setIsAuthenticated(false);
@@ -96,6 +47,52 @@ function App() {
       isCurrent = false;
     };
   }, [handleSessionExpired]);
+
+  function handleAuthenticated(token: string) {
+    window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+    setIsAuthenticated(true);
+    setCurrentUser(null);
+    setAuthMode(null);
+    void getCurrentUser(token).then(setCurrentUser).catch((error: unknown) => {
+      if (error instanceof AuthApiError && error.status === 401) handleSessionExpired();
+    });
+    if (returnToBookingsAfterLogin) {
+      setActivePage("bookings");
+      setReturnToBookingsAfterLogin(false);
+    }
+  }
+
+  function handleOpenDiscover() {
+    setActivePage("discover");
+    setAuthMode(null);
+    setReturnToBookingsAfterLogin(false);
+  }
+
+  function handleOpenBookings() {
+    setAuthMode(null);
+    if (isAuthenticated) {
+      setActivePage("bookings");
+      return;
+    }
+    setReturnToBookingsAfterLogin(true);
+    setAuthMode("login");
+  }
+
+  function handleOpenAdmin() {
+    if (currentUser?.role === "admin") {
+      setActivePage("admin");
+      setAuthMode(null);
+    }
+  }
+
+  function handleLogout() {
+    window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+    setActivePage("discover");
+    setAuthMode(null);
+    setReturnToBookingsAfterLogin(false);
+  }
 
   const accessToken = window.sessionStorage.getItem(ACCESS_TOKEN_KEY) ?? "";
 
@@ -133,7 +130,10 @@ function App() {
         </main>
       ) : activePage === "admin" && currentUser?.role === "admin" ? (
         <main className="admin-page">
-          <AdminDashboard accessToken={accessToken} onSessionExpired={handleSessionExpired} />
+          <AdminDashboard
+            accessToken={accessToken}
+            onSessionExpired={handleSessionExpired}
+          />
         </main>
       ) : (
         <main className="relative mx-auto max-w-7xl px-6 lg:px-10">
@@ -147,7 +147,6 @@ function App() {
             <div className="hero-glow hero-glow-blue" aria-hidden="true" />
             <HeroSection />
           </section>
-
           <LiveEventsSection
             isAuthenticated={isAuthenticated}
             accessToken={accessToken}
@@ -158,7 +157,6 @@ function App() {
             onSessionExpired={handleSessionExpired}
             onViewBookings={handleOpenBookings}
           />
-
           <FeaturedEventsSection />
         </main>
       )}
