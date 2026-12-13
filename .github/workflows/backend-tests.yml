@@ -52,6 +52,10 @@ jobs:
         working-directory: backend
         run: alembic upgrade head
 
+      - name: Compile backend modules and scripts
+        working-directory: backend
+        run: python -m compileall -q app scripts migrations tests
+
       - name: Run backend test suite
         working-directory: backend
         run: pytest -v
