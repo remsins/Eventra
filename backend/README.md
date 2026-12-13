@@ -167,6 +167,7 @@ Responses:
 - `401 Unauthorized`: missing or invalid access token.
 - `403 Forbidden`: authenticated account is not an administrator.
 - `404 Not Found`: no event exists with the requested ID.
+- `409 Conflict`: the event already has booking history and cannot be deleted.
 - `422 Unprocessable Entity`: event ID is not a valid integer.
 
 ### Cancel a Booking
