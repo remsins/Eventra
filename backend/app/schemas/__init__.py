@@ -4,6 +4,7 @@ from app.schemas.auth import (
     UserRegistrationRequest,
     UserResponse,
 )
+from app.schemas.bookings import BookingCreateRequest, BookingResponse
 from app.schemas.events import (
     EventAddSeatsRequest,
     EventCreateRequest,
@@ -12,6 +13,8 @@ from app.schemas.events import (
 
 
 __all__ = [
+    "BookingCreateRequest",
+    "BookingResponse",
     "EventAddSeatsRequest",
     "EventCreateRequest",
     "EventResponse",
