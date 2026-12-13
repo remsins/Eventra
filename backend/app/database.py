@@ -1,6 +1,7 @@
 import os
 
 from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
 
 POSTGRESQL_DRIVER_PREFIX = "postgresql+psycopg://"
@@ -25,3 +26,12 @@ def create_database_engine(database_url: str) -> Engine:
         raise ValueError("Database URL must use the PostgreSQL Psycopg driver")
 
     return create_engine(database_url, pool_pre_ping=True)
+
+
+def create_session_factory(engine: Engine) -> sessionmaker[Session]:
+    """Create a reusable factory for request-scoped database sessions."""
+    return sessionmaker(
+        bind=engine,
+        autoflush=False,
+        expire_on_commit=False,
+    )
