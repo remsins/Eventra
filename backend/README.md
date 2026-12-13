@@ -169,6 +169,21 @@ Responses:
 - `404 Not Found`: no event exists with the requested ID.
 - `422 Unprocessable Entity`: event ID is not a valid integer.
 
+### View My Bookings
+
+```http
+GET /api/bookings/me
+Authorization: Bearer <access-token>
+```
+
+Returns the authenticated user's booking history, including both `confirmed` and `cancelled` bookings. Results are ordered by booking timestamp from newest to oldest. Users can only retrieve bookings associated with their own account; administrators receive their own booking history as well.
+
+Each result includes the booking ID, user ID, event ID, ticket count, total price captured at booking time, booking timestamp, and status. An account with no bookings receives an empty array.
+
+Responses:
+- `200 OK`: booking history returned.
+- `401 Unauthorized`: missing or invalid access token.
+
 ### Book Tickets
 
 ```http
