@@ -169,6 +169,31 @@ Responses:
 - `404 Not Found`: no event exists with the requested ID.
 - `422 Unprocessable Entity`: event ID is not a valid integer.
 
+### Add Seats to an Event (Admin Only)
+
+```http
+POST /api/events/{event_id}/add-seats
+Authorization: Bearer <admin-access-token>
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "seats": 50
+}
+```
+
+The `seats` value must be a positive whole number. The endpoint atomically increases the event's existing `seats_available` value by the requested amount and returns the updated event.
+
+Responses:
+- `200 OK`: seats added; updated event returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: authenticated account is not an administrator.
+- `404 Not Found`: no event exists with the requested ID.
+- `422 Unprocessable Entity`: seat count is missing or is not a positive integer.
+
 ### Create an Event (Admin Only)
 
 ```http
