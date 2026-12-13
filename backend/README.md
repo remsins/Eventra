@@ -89,6 +89,26 @@ Protected route handlers can declare `current_user: User = Depends(get_current_u
 
 Administrator-only route handlers can declare `current_admin: User = Depends(get_current_admin_user)`. The dependency builds on `get_current_user` and returns `403 Forbidden` for an authenticated user whose database role is not `admin`. Missing or invalid credentials continue to return `401 Unauthorized`.
 
+### List Upcoming Events
+
+```http
+GET /api/events?skip=0&limit=20
+Authorization: Bearer <access-token>
+```
+
+This endpoint is available to any authenticated user, including administrators. It returns events whose start time is still in the future, ordered by start time from soonest to latest.
+
+Pagination uses:
+- `skip`: number of upcoming events to skip; defaults to `0` and cannot be negative.
+- `limit`: maximum number of events to return; defaults to `20` and must be between `1` and `100`.
+
+The response is an array of event objects. An empty array is returned when no upcoming events match the request.
+
+Responses:
+- `200 OK`: upcoming events returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `422 Unprocessable Entity`: invalid pagination values.
+
 ### Create an Event (Admin Only)
 
 ```http
