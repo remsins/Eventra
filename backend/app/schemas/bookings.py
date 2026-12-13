@@ -1,3 +1,6 @@
+from datetime import datetime
+from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -7,3 +10,17 @@ class BookingCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tickets: int = Field(ge=1, strict=True)
+
+
+class BookingResponse(BaseModel):
+    """Booking details, including the total charged at booking time."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    event_id: int
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
