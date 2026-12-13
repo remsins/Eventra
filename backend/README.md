@@ -169,6 +169,25 @@ Responses:
 - `404 Not Found`: no event exists with the requested ID.
 - `422 Unprocessable Entity`: event ID is not a valid integer.
 
+### Cancel a Booking
+
+```http
+POST /api/bookings/{booking_id}/cancel
+Authorization: Bearer <access-token>
+```
+
+Only the user who created the booking can cancel it, and cancellation is allowed only before the associated event starts. A successful cancellation changes the booking status to `cancelled` without deleting the booking record, then restores the booking's ticket count to the event's available seats in the same database transaction.
+
+A booking can only be cancelled once. Repeated cancellation attempts are rejected and do not restore additional seats.
+
+Responses:
+- `200 OK`: booking cancelled; updated booking returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: booking belongs to another user.
+- `404 Not Found`: booking or associated event does not exist.
+- `409 Conflict`: booking is already cancelled or the event has started.
+- `422 Unprocessable Entity`: booking ID is not a valid integer.
+
 ### View My Bookings
 
 ```http
