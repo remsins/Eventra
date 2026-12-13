@@ -2,12 +2,15 @@ import { useState } from "react";
 import AuthPanel, { type AuthMode } from "./components/auth/AuthPanel";
 import FeaturedEventsSection from "./components/landing/FeaturedEventsSection";
 import HeroSection from "./components/landing/HeroSection";
-import SiteNavigation from "./components/navigation/SiteNavigation";
+import MyBookingsPanel from "./components/bookings/MyBookingsPanel";
+import SiteNavigation, { type SitePage } from "./components/navigation/SiteNavigation";
 
 const ACCESS_TOKEN_KEY = "event-booking-access-token";
 
 function App() {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [activePage, setActivePage] = useState<SitePage>("discover");
+  const [returnToBookingsAfterLogin, setReturnToBookingsAfterLogin] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(
     () => Boolean(window.sessionStorage.getItem(ACCESS_TOKEN_KEY)),
   );
@@ -16,20 +19,58 @@ function App() {
     window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
     setIsAuthenticated(true);
     setAuthMode(null);
+    if (returnToBookingsAfterLogin) {
+      setActivePage("bookings");
+      setReturnToBookingsAfterLogin(false);
+    }
+  }
+
+  function handleOpenDiscover() {
+    setActivePage("discover");
+    setAuthMode(null);
+    setReturnToBookingsAfterLogin(false);
+  }
+
+  function handleOpenBookings() {
+    setAuthMode(null);
+    if (isAuthenticated) {
+      setActivePage("bookings");
+      return;
+    }
+
+    setReturnToBookingsAfterLogin(true);
+    setAuthMode("login");
   }
 
   function handleLogout() {
     window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     setIsAuthenticated(false);
+    setActivePage("discover");
     setAuthMode(null);
+    setReturnToBookingsAfterLogin(false);
   }
+
+  function handleSessionExpired() {
+    window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    setIsAuthenticated(false);
+    setActivePage("discover");
+    setAuthMode("login");
+    setReturnToBookingsAfterLogin(false);
+  }
+
+  const accessToken = window.sessionStorage.getItem(ACCESS_TOKEN_KEY) ?? "";
 
   return (
     <div className="app-shell min-h-screen overflow-hidden text-white">
       <SiteNavigation
         isAuthenticated={isAuthenticated}
-        onOpenAuth={setAuthMode}
-        onOpenDiscover={() => setAuthMode(null)}
+        activePage={activePage}
+        onOpenAuth={(mode) => {
+          setReturnToBookingsAfterLogin(false);
+          setAuthMode(mode);
+        }}
+        onOpenDiscover={handleOpenDiscover}
+        onOpenBookings={handleOpenBookings}
         onLogout={handleLogout}
       />
 
@@ -38,7 +79,15 @@ function App() {
           <AuthPanel
             initialMode={authMode}
             onAuthenticated={handleAuthenticated}
-            onBackToDiscover={() => setAuthMode(null)}
+            onBackToDiscover={handleOpenDiscover}
+          />
+        </main>
+      ) : activePage === "bookings" ? (
+        <main className="bookings-page">
+          <MyBookingsPanel
+            accessToken={accessToken}
+            onSessionExpired={handleSessionExpired}
+            onDiscover={handleOpenDiscover}
           />
         </main>
       ) : (

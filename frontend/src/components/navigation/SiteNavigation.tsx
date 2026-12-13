@@ -1,16 +1,22 @@
 import type { AuthMode } from "../auth/AuthPanel";
 
+export type SitePage = "discover" | "bookings";
+
 type SiteNavigationProps = {
   isAuthenticated: boolean;
+  activePage: SitePage;
   onOpenAuth: (mode: AuthMode) => void;
   onOpenDiscover: () => void;
+  onOpenBookings: () => void;
   onLogout: () => void;
 };
 
 function SiteNavigation({
   isAuthenticated,
+  activePage,
   onOpenAuth,
   onOpenDiscover,
+  onOpenBookings,
   onLogout,
 }: SiteNavigationProps) {
   return (
@@ -32,23 +38,21 @@ function SiteNavigation({
         </a>
 
         <nav className="site-nav-links" aria-label="Primary navigation">
-          <a
-            className="site-nav-link is-active"
-            href="#discover"
-            aria-current="page"
+          <button
+            className={`site-nav-link${activePage === "discover" ? " is-active" : ""}`}
+            type="button"
+            aria-current={activePage === "discover" ? "page" : undefined}
             onClick={onOpenDiscover}
           >
             Discover
-          </a>
+          </button>
           <button
-            className="site-nav-link site-nav-unavailable"
+            className={`site-nav-link${activePage === "bookings" ? " is-active" : ""}`}
             type="button"
-            disabled
-            title="My Bookings will be available in a later step."
-            aria-label="My Bookings, coming soon"
+            aria-current={activePage === "bookings" ? "page" : undefined}
+            onClick={onOpenBookings}
           >
             My Bookings
-            <span className="site-nav-soon">SOON</span>
           </button>
         </nav>
 
