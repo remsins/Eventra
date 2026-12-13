@@ -1,4 +1,4 @@
-# AI conversation archive
+# EVENTRA — AI conversation archive
 
 The assignment requests the complete AI conversation history in this directory.
 
