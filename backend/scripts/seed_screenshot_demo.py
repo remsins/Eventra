@@ -20,12 +20,12 @@ def main() -> None:
     try:
         now = datetime.now(timezone.utc)
         admin = User(
-            email="screenshot.admin@example.invalid",
+            email="screenshot.admin@example.com",
             password_hash=hash_password(DEMO_PASSWORD),
             role="admin",
         )
         attendee = User(
-            email="screenshot.attendee@example.invalid",
+            email="screenshot.attendee@example.com",
             password_hash=hash_password(DEMO_PASSWORD),
             role="user",
         )
