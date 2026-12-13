@@ -169,6 +169,33 @@ Responses:
 - `404 Not Found`: no event exists with the requested ID.
 - `422 Unprocessable Entity`: event ID is not a valid integer.
 
+### Book Tickets
+
+```http
+POST /api/events/{event_id}/book
+Authorization: Bearer <access-token>
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "tickets": 2
+}
+```
+
+Any authenticated user can book tickets, including an administrator. The ticket count must be a positive whole number. The event must not have started, and enough seats must be available.
+
+A successful booking creates a `confirmed` booking record containing the user, event, ticket count, booking timestamp, and total price calculated using the event's ticket price at the time of booking. The corresponding available seat count is decreased in the same database transaction. The event inventory row is locked while the booking is processed so concurrent booking requests cannot reserve the same remaining seats.
+
+Responses:
+- `201 Created`: booking created and returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `404 Not Found`: no event exists with the requested ID.
+- `409 Conflict`: event has already started or does not have enough seats.
+- `422 Unprocessable Entity`: ticket count is missing or is not a positive whole number.
+
 ### Add Seats to an Event (Admin Only)
 
 ```http
