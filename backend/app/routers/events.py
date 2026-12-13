@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -32,6 +33,102 @@ def list_events(
     statement = (
         select(Event)
         .where(Event.starts_at > current_time)
+        .order_by(Event.starts_at.asc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(session.scalars(statement).all())
+
+
+@router.get(
+    "/search",
+    response_model=list[EventResponse],
+)
+def search_events(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+    name: str | None = Query(default=None, min_length=1, max_length=200),
+    venue: str | None = Query(default=None, min_length=1, max_length=255),
+    category: str | None = Query(default=None, min_length=1, max_length=50),
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    min_price: Decimal | None = Query(
+        default=None,
+        ge=Decimal("0"),
+        max_digits=10,
+        decimal_places=2,
+    ),
+    max_price: Decimal | None = Query(
+        default=None,
+        ge=Decimal("0"),
+        max_digits=10,
+        decimal_places=2,
+    ),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[Event]:
+    """Search upcoming events using optional filters and pagination."""
+    if start_date is not None:
+        if start_date.tzinfo is None or start_date.utcoffset() is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="start_date must include a timezone.",
+            )
+        start_date = start_date.astimezone(timezone.utc)
+
+    if end_date is not None:
+        if end_date.tzinfo is None or end_date.utcoffset() is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="end_date must include a timezone.",
+            )
+        end_date = end_date.astimezone(timezone.utc)
+
+    if start_date is not None and end_date is not None and start_date > end_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="start_date must not be later than end_date.",
+        )
+
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="min_price must not be greater than max_price.",
+        )
+
+    statement = select(Event).where(
+        Event.starts_at > datetime.now(timezone.utc)
+    )
+
+    if name is not None:
+        statement = statement.where(
+            Event.name.ilike(f"%{name.strip()}%")
+        )
+
+    if venue is not None:
+        statement = statement.where(
+            Event.venue.ilike(f"%{venue.strip()}%")
+        )
+
+    if category is not None:
+        statement = statement.where(
+            func.lower(Event.category) == category.strip().lower()
+        )
+
+    if start_date is not None:
+        statement = statement.where(Event.starts_at >= start_date)
+
+    if end_date is not None:
+        statement = statement.where(Event.starts_at <= end_date)
+
+    if min_price is not None:
+        statement = statement.where(Event.ticket_price >= min_price)
+
+    if max_price is not None:
+        statement = statement.where(Event.ticket_price <= max_price)
+
+    statement = (
+        statement
         .order_by(Event.starts_at.asc())
         .offset(skip)
         .limit(limit)
