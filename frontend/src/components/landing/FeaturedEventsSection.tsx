@@ -65,7 +65,7 @@ function EventArtwork({ event }: { event: EventPreview }) {
       aria-label={`${event.category} abstract artwork`}
     >
       <div className="event-art-topline">
-        <span>EVENT BOOKING</span>
+        <span>EVENTRA</span>
         <span>PREVIEW / 0{previewEvents.indexOf(event) + 1}</span>
       </div>
 
