@@ -3,7 +3,7 @@
 **Execution date:** 13 December 2026  
 **Workflow:** Backend CI  
 **Workflow run:** [GitHub Actions run #49122827309](https://github.com/remsins/event-ticket-booking-system/actions/runs/49122827309)  
-**Tested commit:** `b5139577febc70209f40c8696cad1bd7f297ff71` (the head commit of PR #2, subsequently merged into `main` as `53674762e2d8937470b4f4f8c3b9c1e4c8849fe2))
+**Tested commit:** `b5139577febc70209f40c8696cad1bd7f297ff71` (the head commit of PR #2, subsequently merged into `main` as `53674762e2d8937470b4f4f8c3b9c1e4c8849fe2`)
 
 ## Environment
 
