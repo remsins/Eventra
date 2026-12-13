@@ -1,11 +1,12 @@
 from pathlib import Path
+import os
 import re
 
 from playwright.sync_api import sync_playwright
 
 
 BASE_URL = "http://127.0.0.1:5173"
-DEMO_PASSWORD = "Screenshot-Demo-Only-2026!"
+DEMO_PASSWORD = os.environ["SCREENSHOT_DEMO_PASSWORD"]
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "docs" / "screenshots"
 
 
