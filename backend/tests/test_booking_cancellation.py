@@ -337,3 +337,117 @@ def test_invalid_booking_id_returns_validation_error(cancel_booking_client):
     with session_factory() as session:
         assert session.get(Booking, booking_id).status == "confirmed"
         assert session.get(Event, event_id).seats_available == 45
+
+
+
+def test_owner_can_view_ticket_for_confirmed_booking(cancel_booking_client):
+    (
+        client,
+        _,
+        owner_id,
+        _,
+        booking_id,
+        _,
+        _,
+        _,
+        _,
+    ) = cancel_booking_client
+
+    response = client.get(
+        f"/api/bookings/{booking_id}/ticket",
+        headers=auth_headers(owner_id),
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["booking"]["id"] == booking_id
+    assert data["booking"]["status"] == "confirmed"
+    assert data["booking"]["tickets"] == 2
+    assert Decimal(data["booking"]["total_price"]) == Decimal("400.00")
+    assert data["event"]["event_code"] == "CANCEL-FUTURE"
+    assert data["event"]["name"] == "Future Cancellation Event"
+    assert data["event"]["venue"] == "Central Arena"
+
+
+def test_non_owner_cannot_view_another_users_ticket(cancel_booking_client):
+    client, _, _, other_user_id, booking_id, *_ = cancel_booking_client
+
+    response = client.get(
+        f"/api/bookings/{booking_id}/ticket",
+        headers=auth_headers(other_user_id),
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "You can only view tickets for your own bookings."
+    )
+
+
+def test_cancelled_booking_does_not_have_a_printable_ticket(
+    cancel_booking_client,
+):
+    (
+        client,
+        _,
+        owner_id,
+        _,
+        _,
+        _,
+        past_booking_id,
+        _,
+        _,
+    ) = cancel_booking_client
+
+    # Mark the future booking cancelled to verify that the endpoint refuses it.
+    _, session_factory, _, _, future_booking_id, _, _, _, _ = cancel_booking_client
+    cancelled_booking_id = None
+    with session_factory() as session:
+        booking = session.get(Booking, future_booking_id)
+        booking.status = "cancelled"
+        session.commit()
+        cancelled_booking_id = booking.id
+
+    response = client.get(
+        f"/api/bookings/{cancelled_booking_id}/ticket",
+        headers=auth_headers(owner_id),
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Cancelled bookings do not have a printable ticket."
+    )
+
+
+def test_ticket_can_be_retrieved_for_a_past_event(cancel_booking_client):
+    client, _, owner_id, _, _, _, past_booking_id, _, _ = cancel_booking_client
+
+    response = client.get(
+        f"/api/bookings/{past_booking_id}/ticket",
+        headers=auth_headers(owner_id),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["event"]["event_code"] == "CANCEL-PAST"
+    assert response.json()["booking"]["status"] == "confirmed"
+
+
+def test_ticket_endpoint_requires_authentication(cancel_booking_client):
+    client, _, _, _, booking_id, *_ = cancel_booking_client
+
+    response = client.get(f"/api/bookings/{booking_id}/ticket")
+
+    assert response.status_code == 401
+
+
+def test_ticket_endpoint_returns_not_found_for_missing_booking(
+    cancel_booking_client,
+):
+    client, _, owner_id, *_ = cancel_booking_client
+
+    response = client.get(
+        "/api/bookings/99999/ticket",
+        headers=auth_headers(owner_id),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found."

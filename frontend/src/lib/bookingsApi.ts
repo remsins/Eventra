@@ -223,3 +223,19 @@ export function browseUpcomingEvents(
     accessToken,
   );
 }
+
+
+export type BookingTicketRecord = {
+  booking: BookingRecord;
+  event: Pick<
+    UpcomingEvent,
+    "id" | "event_code" | "name" | "venue" | "category" | "starts_at"
+  >;
+};
+
+export function getBookingTicket(accessToken: string, bookingId: number) {
+  return authenticatedRequest<BookingTicketRecord>(
+    `/api/bookings/${bookingId}/ticket`,
+    accessToken,
+  );
+}

@@ -3,8 +3,10 @@ import {
   ApiRequestError,
   cancelMyBooking,
   getMyBookings,
+  getBookingTicket,
   getUpcomingEvents,
   type BookingRecord,
+  type BookingTicketRecord,
   type UpcomingEvent,
 } from "../../lib/bookingsApi";
 
@@ -52,6 +54,8 @@ function MyBookingsPanel({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busyBookingId, setBusyBookingId] = useState<number | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [ticket, setTicket] = useState<BookingTicketRecord | null>(null);
+  const [loadingTicketId, setLoadingTicketId] = useState<number | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -96,6 +100,32 @@ function MyBookingsPanel({
   }, [accessToken, refreshVersion]);
 
   const eventsById = new Map(events.map((event) => [event.id, event]));
+
+  async function handleViewTicket(booking: BookingRecord) {
+    setLoadingTicketId(booking.id);
+    setActionError(null);
+    setTicket(null);
+
+    try {
+      const details = await getBookingTicket(accessToken, booking.id);
+      setTicket(details);
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 401) {
+        onSessionExpired();
+        return;
+      }
+
+      setActionError(
+        error instanceof Error ? error.message : "Could not load this ticket.",
+      );
+    } finally {
+      setLoadingTicketId(null);
+    }
+  }
+
+  function closeTicket() {
+    setTicket(null);
+  }
 
   async function handleCancel(booking: BookingRecord) {
     const event = eventsById.get(booking.event_id);
@@ -244,20 +274,109 @@ function MyBookingsPanel({
 
                 {!isCancelled && (
                   <div className="booking-card-footer">
-                    <p>Cancellation is available before the event starts.</p>
-                    <button
-                      className="booking-cancel-button"
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleCancel(booking)}
-                    >
-                      {isBusy ? "Cancelling..." : "Cancel booking"}
-                    </button>
+                    <p>Ticket available for this confirmed booking.</p>
+                    <div className="booking-card-actions">
+                      <button
+                        className="booking-ticket-button"
+                        type="button"
+                        disabled={loadingTicketId === booking.id}
+                        onClick={() => void handleViewTicket(booking)}
+                      >
+                        {loadingTicketId === booking.id ? "Loading ticket..." : "View ticket"}
+                      </button>
+                      <button
+                        className="booking-cancel-button"
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleCancel(booking)}
+                      >
+                        {isBusy ? "Cancelling..." : "Cancel booking"}
+                      </button>
+                    </div>
                   </div>
                 )}
               </article>
             );
           })}
+        </div>
+      )}
+
+      {ticket && (
+        <div className="booking-modal-backdrop ticket-backdrop">
+          <section
+            className="booking-ticket-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-ticket-title"
+          >
+            <button
+              type="button"
+              className="booking-modal-close"
+              onClick={closeTicket}
+              aria-label="Close ticket"
+            >
+              ×
+            </button>
+
+            <div className="booking-ticket-header">
+              <div>
+                <p className="booking-modal-eyebrow">YOUR EVENT PASS</p>
+                <h2 id="booking-ticket-title">{ticket.event.name}</h2>
+                <p>{ticket.event.category} · {ticket.event.venue}</p>
+              </div>
+              <span className="booking-status is-confirmed">Confirmed</span>
+            </div>
+
+            <div className="booking-ticket-reference">
+              <span>BOOKING REFERENCE</span>
+              <strong>#{ticket.booking.id}</strong>
+              <small>{ticket.event.event_code}</small>
+            </div>
+
+            <div className="booking-ticket-details">
+              <div>
+                <span>EVENT DATE &amp; TIME</span>
+                <strong>{formatDate(ticket.event.starts_at)}</strong>
+              </div>
+              <div>
+                <span>VENUE</span>
+                <strong>{ticket.event.venue}</strong>
+              </div>
+              <div>
+                <span>TICKETS</span>
+                <strong>{ticket.booking.tickets}</strong>
+              </div>
+              <div>
+                <span>BOOKED ON</span>
+                <strong>{formatDate(ticket.booking.booked_at)}</strong>
+              </div>
+              <div className="booking-ticket-total">
+                <span>BOOKING TOTAL</span>
+                <strong>{formatPrice(ticket.booking.total_price)}</strong>
+              </div>
+            </div>
+
+            <p className="booking-ticket-print-note">
+              Keep this booking confirmation available for your event.
+            </p>
+
+            <div className="booking-ticket-actions ticket-modal-actions">
+              <button
+                type="button"
+                className="booking-modal-secondary"
+                onClick={closeTicket}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="booking-modal-primary"
+                onClick={() => window.print()}
+              >
+                Print / Save as PDF
+              </button>
+            </div>
+          </section>
         </div>
       )}
 

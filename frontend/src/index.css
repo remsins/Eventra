@@ -3774,3 +3774,274 @@ a {
     padding-inline: 0.6rem;
   }
 }
+
+
+/* Printable booking ticket */
+.booking-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.booking-ticket-button {
+  min-height: 2.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgb(167 139 250 / 25%);
+  border-radius: 0.65rem;
+  background: linear-gradient(105deg, rgb(139 92 246 / 17%), rgb(83 109 254 / 12%));
+  color: #d9ccff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.booking-ticket-button:hover:not(:disabled) {
+  border-color: rgb(196 181 253 / 42%);
+  background: rgb(139 92 246 / 22%);
+}
+
+.booking-ticket-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.booking-ticket-button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}
+
+.booking-ticket-modal {
+  position: relative;
+  width: min(100%, 38rem);
+  max-height: min(92svh, 50rem);
+  overflow-y: auto;
+  padding: clamp(1.4rem, 4vw, 2.1rem);
+  border: 1px solid rgb(196 181 253 / 20%);
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(139 92 246 / 15%), transparent 42%),
+    linear-gradient(145deg, #1c162f, #0e0b1b);
+  box-shadow: 0 30px 100px rgb(0 0 0 / 58%), 0 0 55px rgb(124 58 237 / 13%);
+}
+
+.booking-ticket-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-right: 2rem;
+}
+
+.booking-ticket-header h2 {
+  margin: 0.6rem 0 0;
+  color: #faf8ff;
+  font-size: clamp(1.45rem, 4vw, 2rem);
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.booking-ticket-header p:last-child {
+  margin: 0.55rem 0 0;
+  color: #9a91aa;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.booking-ticket-reference {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.45rem;
+  padding: 1.1rem 1.15rem;
+  border: 1px dashed rgb(196 181 253 / 35%);
+  border-radius: 0.85rem;
+  background: rgb(139 92 246 / 7%);
+}
+
+.booking-ticket-reference span,
+.booking-ticket-details span {
+  color: #978da8;
+  font-size: 0.54rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.booking-ticket-reference strong {
+  color: #f5efff;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.booking-ticket-reference small {
+  color: #a99abc;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+}
+
+.booking-ticket-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.booking-ticket-details > div {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.85rem;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 2.5%);
+}
+
+.booking-ticket-details strong {
+  overflow-wrap: anywhere;
+  color: #eee9f8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.booking-ticket-details .booking-ticket-total {
+  grid-column: 1 / -1;
+  border-color: rgb(167 139 250 / 20%);
+  background: rgb(139 92 246 / 7%);
+}
+
+.booking-ticket-details .booking-ticket-total strong {
+  color: #e4d8ff;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+
+.booking-ticket-print-note {
+  margin: 1.1rem 0 0;
+  color: #817a91;
+  font-size: 0.63rem;
+  line-height: 1.6;
+}
+
+.booking-ticket-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.2rem;
+}
+
+.booking-ticket-actions button {
+  min-height: 2.65rem;
+}
+
+@media (max-width: 700px) {
+  .booking-card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .booking-card-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 460px) {
+  .booking-ticket-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-right: 1.8rem;
+  }
+
+  .booking-ticket-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .booking-ticket-details .booking-ticket-total {
+    grid-column: auto;
+  }
+
+  .booking-ticket-actions {
+    flex-direction: column-reverse;
+  }
+
+  .booking-ticket-actions button {
+    width: 100%;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  body .ticket-backdrop {
+    position: static !important;
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+    visibility: visible !important;
+  }
+
+  body .booking-ticket-modal,
+  body .booking-ticket-modal * {
+    visibility: visible !important;
+  }
+
+  body .booking-ticket-modal {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #171321 !important;
+  }
+
+  body .booking-ticket-modal h2,
+  body .booking-ticket-modal .booking-ticket-reference strong,
+  body .booking-ticket-modal .booking-ticket-details strong {
+    color: #171321 !important;
+  }
+
+  body .booking-ticket-modal .booking-ticket-header p:last-child,
+  body .booking-ticket-modal .booking-ticket-reference span,
+  body .booking-ticket-modal .booking-ticket-reference small,
+  body .booking-ticket-modal .booking-ticket-details span,
+  body .booking-ticket-modal .booking-ticket-print-note {
+    color: #55515f !important;
+  }
+
+  body .booking-ticket-modal .booking-ticket-reference,
+  body .booking-ticket-modal .booking-ticket-details > div {
+    border-color: #d5d0df !important;
+    background: #fff !important;
+    break-inside: avoid;
+  }
+
+  body .booking-ticket-modal .booking-status {
+    border-color: #25834d !important;
+    background: #edf9f1 !important;
+    color: #17683a !important;
+  }
+
+  body .booking-ticket-modal .booking-modal-close,
+  body .booking-ticket-modal .ticket-modal-actions,
+  body .booking-ticket-modal .booking-ticket-print-note {
+    display: none !important;
+  }
+}

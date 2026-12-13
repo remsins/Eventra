@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import get_current_user, get_db_session
 from app.models import Booking, Event, User
-from app.schemas.bookings import BookingResponse
+from app.schemas.bookings import BookingResponse, BookingTicketResponse
 
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
@@ -27,6 +27,44 @@ def get_my_bookings(
         .order_by(Booking.booked_at.desc(), Booking.id.desc())
     )
     return list(session.scalars(statement).all())
+
+
+@router.get(
+    "/{booking_id}/ticket",
+    response_model=BookingTicketResponse,
+)
+def get_booking_ticket(
+    booking_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+) -> BookingTicketResponse:
+    """Return ticket details for an owned, confirmed booking."""
+    result = session.execute(
+        select(Booking, Event)
+        .join(Event, Event.id == Booking.event_id)
+        .where(Booking.id == booking_id)
+    ).one_or_none()
+
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Booking not found.",
+        )
+
+    booking, event = result
+    if booking.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only view tickets for your own bookings.",
+        )
+
+    if booking.status != "confirmed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cancelled bookings do not have a printable ticket.",
+        )
+
+    return BookingTicketResponse(booking=booking, event=event)
 
 
 @router.post(
