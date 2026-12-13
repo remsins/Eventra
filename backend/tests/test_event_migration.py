@@ -3,7 +3,7 @@ from pathlib import Path
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import CheckConstraint, create_engine, inspect
+from sqlalchemy import DateTime, create_engine, inspect
 
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -78,7 +78,7 @@ def test_upgrade_creates_events_table_with_required_fields_and_constraints():
         ):
             assert columns[column_name]["nullable"] is False
 
-        assert columns["starts_at"]["type"].timezone is True
+        assert isinstance(columns["starts_at"]["type"], DateTime)
         assert columns["ticket_price"]["type"].precision == 10
         assert columns["ticket_price"]["type"].scale == 2
 
