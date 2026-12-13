@@ -273,12 +273,16 @@ All endpoints except health and registration/login require a valid bearer token 
 └── docker-compose.yml      # Local PostgreSQL service
 ```
 
-## AI usage disclosure
+## My AI Usage
 
-AI assistance was used during project planning, implementation support, debugging, test design, and documentation. The implementation and generated suggestions were reviewed and verified through the repository's test and CI workflows.
+ChatGPT was used as an assistant during requirements analysis, architectural planning, implementation discussions, debugging, test design, and documentation. AI-generated suggestions were treated as proposals rather than unquestioned output: implementation decisions were reviewed against the assessment requirements, and the behavior is checked through automated tests and GitHub Actions.
 
-The assignment's required complete conversation archive is being prepared separately under `prompts/`; it is not represented as complete in this README commit.
+The assessment asks for the complete AI conversation history under `prompts/`. The original 130-page project conversation export has been prepared separately in redacted form. It covers the initial requirements and implementation discussion through the first major development phase. The continuation after that export must also be included before final submission. Secrets, credentials, personal information, and local-only paths must remain redacted.
 
 ## Submission evidence
 
-Screenshots of the running application and a consolidated test report will be added under `docs/` after the final local end-to-end walkthrough. No demo credentials or default administrator password are committed to this repository.
+- Automated backend test results: [docs/test-report.md](docs/test-report.md).
+- Application screenshots: pending the final local end-to-end walkthrough; they will be stored under `docs/screenshots/`.
+- Complete AI conversation archive: the redacted 130-page project export and its continuation must be stored under `prompts/` before submission.
+
+No demo credentials, default administrator password, or production secrets are committed to this repository.
