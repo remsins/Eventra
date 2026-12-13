@@ -87,6 +87,8 @@ The token contains the user's ID as its subject, their role, issue time, and exp
 
 Protected route handlers can declare `current_user: User = Depends(get_current_user)`. The dependency requires a Bearer token, verifies its signature and expiry, and loads the account from the database. A token is rejected if its account no longer exists or its role no longer matches the stored account role.
 
+Administrator-only route handlers can declare `current_admin: User = Depends(get_current_admin_user)`. The dependency builds on `get_current_user` and returns `403 Forbidden` for an authenticated user whose database role is not `admin`. Missing or invalid credentials continue to return `401 Unauthorized`.
+
 ## Database Migrations
 
 Alembic configuration lives in `alembic.ini`, and migration scripts live in `migrations/`. The migration environment uses the shared SQLAlchemy model metadata and reads `DATABASE_URL` from the environment.
