@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.dependencies import get_db_session
-from app.models import Base, Event, User
+from app.models import Base, Booking, Event, User
 from app.routers.events import router as events_router
 from app.tokens import create_access_token
 
@@ -166,3 +166,35 @@ def test_invalid_event_id_returns_validation_error(event_delete_client):
 
     with session_factory() as session:
         assert session.get(Event, event_id) is not None
+
+
+
+def test_admin_cannot_delete_event_with_booking_history(event_delete_client):
+    client, session_factory, regular_user_id, admin_user_id, event_id = (
+        event_delete_client
+    )
+
+    with session_factory() as session:
+        booking = Booking(
+            user_id=regular_user_id,
+            event_id=event_id,
+            tickets=2,
+            total_price=Decimal("500.00"),
+        )
+        session.add(booking)
+        session.commit()
+        booking_id = booking.id
+
+    response = client.delete(
+        f"/api/events/{event_id}",
+        headers=auth_headers(admin_user_id, "admin"),
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "An event with existing bookings cannot be deleted."
+    )
+
+    with session_factory() as session:
+        assert session.get(Event, event_id) is not None
+        assert session.get(Booking, booking_id) is not None
