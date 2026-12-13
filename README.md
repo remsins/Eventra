@@ -3,7 +3,7 @@
 **EVENTRA** is a full-stack event discovery and ticket booking platform built with React, TypeScript, FastAPI, and PostgreSQL. It supports authenticated ticket bookings, cancellation, printable booking tickets, and an administrator workspace for event and booking management.
 
 ![Backend CI](https://github.com/remsins/EVENTRA/actions/workflows/backend-tests.yml/badge.svg?branch=main)
-![Frontend CI](https://github.com/remsins/event-ticket-booking-system/actions/workflows/frontend-checks.yml/badge.svg?branch=main)
+![Frontend CI](https://github.com/remsins/EVENTRA/actions/workflows/frontend-checks.yml/badge.svg?branch=main)
 
 ## Features
 
