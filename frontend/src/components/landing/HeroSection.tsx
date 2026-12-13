@@ -37,7 +37,7 @@ function HeroSection() {
         <div className="experience-pass">
           <div className="pass-topline">
             <span className="pass-brand-mark">✦</span>
-            <span>EVENT BOOKING</span>
+            <span>EVENTRA</span>
             <span className="pass-edition">NO. 001</span>
           </div>
 
