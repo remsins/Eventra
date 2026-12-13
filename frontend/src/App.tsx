@@ -20,25 +20,6 @@ function App() {
   );
 
 
-  useEffect(() => {
-    const token = window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
-    if (!token) return;
-
-    let isCurrent = true;
-    void getCurrentUser(token)
-      .then((user) => {
-        if (isCurrent) setCurrentUser(user);
-      })
-      .catch((error: unknown) => {
-        if (isCurrent && error instanceof AuthApiError && error.status === 401) {
-          handleSessionExpired();
-        }
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [handleSessionExpired]);
 
   function handleAuthenticated(token: string) {
     window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
@@ -90,10 +71,31 @@ function App() {
   const handleSessionExpired = useCallback(() => {
     window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     setIsAuthenticated(false);
+    setCurrentUser(null);
     setActivePage("discover");
     setAuthMode("login");
     setReturnToBookingsAfterLogin(false);
   }, []);
+
+  useEffect(() => {
+    const token = window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    if (!token) return;
+
+    let isCurrent = true;
+    void getCurrentUser(token)
+      .then((user) => {
+        if (isCurrent) setCurrentUser(user);
+      })
+      .catch((error: unknown) => {
+        if (isCurrent && error instanceof AuthApiError && error.status === 401) {
+          handleSessionExpired();
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [handleSessionExpired]);
 
   const accessToken = window.sessionStorage.getItem(ACCESS_TOKEN_KEY) ?? "";
 
