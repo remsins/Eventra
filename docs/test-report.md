@@ -51,4 +51,4 @@ The run completed successfully with six pytest warnings. The GitHub runner also 
 
 ## Frontend checks
 
-Frontend verification is performed separately by the [Frontend CI workflow](https://github.com/remsins/event-ticket-booking-system/actions/workflows/frontend-checks.yml). It runs the TypeScript check and production Vite build. This report records the backend PostgreSQL test run only; it does not claim a frontend test count.
+Frontend verification is performed separately by the [Frontend CI workflow](https://github.com/remsins/EVENTRA/actions/workflows/frontend-checks.yml). It runs the TypeScript check and production Vite build. This report records the backend PostgreSQL test run only; it does not claim a frontend test count.
