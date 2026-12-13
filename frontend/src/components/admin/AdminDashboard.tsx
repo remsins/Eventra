@@ -1,0 +1,322 @@
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  addAdminEventSeats,
+  AdminApiError,
+  createAdminEvent,
+  deleteAdminEvent,
+  getAdminEvents,
+  updateAdminEvent,
+  type EventMutation,
+} from "../../lib/adminApi";
+import type { UpcomingEvent } from "../../lib/bookingsApi";
+
+type Props = { accessToken: string; onSessionExpired: () => void };
+type Draft = {
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  starts_at: string;
+  ticket_price: string;
+  seats_available: string;
+};
+
+const emptyDraft: Draft = {
+  event_code: "",
+  name: "",
+  venue: "",
+  category: "",
+  starts_at: "",
+  ticket_price: "",
+  seats_available: "0",
+};
+
+function toLocalDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function displayDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function displayPrice(value: string) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return value;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function AdminDashboard({ accessToken, onSessionExpired }: Props) {
+  const [events, setEvents] = useState<UpcomingEvent[]>([]);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [addingSeatsId, setAddingSeatsId] = useState<number | null>(null);
+  const [seatCount, setSeatCount] = useState("10");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setPageError(null);
+      try {
+        const rows = await getAdminEvents(accessToken);
+        if (active) setEvents(rows);
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof AdminApiError && error.status === 401) {
+          onSessionExpired();
+        } else {
+          setPageError(error instanceof Error ? error.message : "Could not load events.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [accessToken, onSessionExpired, refreshKey]);
+
+  function resetForm() {
+    setDraft(emptyDraft);
+    setEditingId(null);
+    setFormError(null);
+  }
+
+  function editEvent(event: UpcomingEvent) {
+    setDraft({
+      event_code: event.event_code,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      starts_at: toLocalDateTime(event.starts_at),
+      ticket_price: event.ticket_price,
+      seats_available: String(event.seats_available),
+    });
+    setEditingId(event.id);
+    setFormError(null);
+    setFeedback(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function saveEvent(submitEvent: FormEvent<HTMLFormElement>) {
+    submitEvent.preventDefault();
+    setFormError(null);
+    setFeedback(null);
+
+    const startsAt = new Date(draft.starts_at);
+    const seats = Number(draft.seats_available);
+    const price = Number(draft.ticket_price);
+    if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() <= Date.now()) {
+      setFormError("Choose an event date and time in the future.");
+      return;
+    }
+    if (!Number.isInteger(seats) || seats < 0) {
+      setFormError("Available seats must be a whole number of zero or more.");
+      return;
+    }
+    if (!Number.isFinite(price) || price < 0 || !/^\d+(\.\d{1,2})?$/.test(draft.ticket_price)) {
+      setFormError("Enter a valid ticket price with up to two decimal places.");
+      return;
+    }
+
+    const payload: EventMutation = {
+      event_code: draft.event_code.trim(),
+      name: draft.name.trim(),
+      venue: draft.venue.trim(),
+      category: draft.category.trim(),
+      starts_at: startsAt.toISOString(),
+      ticket_price: draft.ticket_price,
+      seats_available: seats,
+    };
+
+    setSaving(true);
+    try {
+      if (editingId === null) {
+        const created = await createAdminEvent(accessToken, payload);
+        setEvents((old) => [...old, created].sort(
+          (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+        ));
+        setFeedback("Event '" + created.name + "' created.");
+      } else {
+        const updated = await updateAdminEvent(accessToken, editingId, payload);
+        setEvents((old) => old.map((item) => item.id === updated.id ? updated : item));
+        setFeedback("Event '" + updated.name + "' updated.");
+      }
+      resetForm();
+    } catch (error) {
+      if (error instanceof AdminApiError && error.status === 401) {
+        onSessionExpired();
+      } else {
+        setFormError(error instanceof Error ? error.message : "Could not save the event.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeEvent(event: UpcomingEvent) {
+    if (!window.confirm("Delete '" + event.name + "'? Events with booking history cannot be deleted.")) return;
+    setBusyId(event.id);
+    setPageError(null);
+    setFeedback(null);
+    try {
+      await deleteAdminEvent(accessToken, event.id);
+      setEvents((old) => old.filter((item) => item.id !== event.id));
+      setFeedback("Event '" + event.name + "' deleted.");
+      if (editingId === event.id) resetForm();
+    } catch (error) {
+      if (error instanceof AdminApiError && error.status === 401) {
+        onSessionExpired();
+      } else {
+        setPageError(error instanceof Error ? error.message : "Could not delete event.");
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function addSeats(eventId: number) {
+    const amount = Number(seatCount);
+    if (!Number.isInteger(amount) || amount < 1) {
+      setPageError("Enter a positive whole number of seats to add.");
+      return;
+    }
+    setBusyId(eventId);
+    setPageError(null);
+    setFeedback(null);
+    try {
+      const updated = await addAdminEventSeats(accessToken, eventId, amount);
+      setEvents((old) => old.map((item) => item.id === updated.id ? updated : item));
+      setAddingSeatsId(null);
+      setSeatCount("10");
+      setFeedback(amount + " seats added to '" + updated.name + "'.");
+    } catch (error) {
+      if (error instanceof AdminApiError && error.status === 401) {
+        onSessionExpired();
+      } else {
+        setPageError(error instanceof Error ? error.message : "Could not add seats.");
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className="admin-dashboard" aria-labelledby="admin-dashboard-title">
+      <div className="admin-dashboard-heading">
+        <div>
+          <p className="section-eyebrow">EVENT OPERATIONS</p>
+          <h1 id="admin-dashboard-title" className="admin-dashboard-title">
+            Admin <span className="gradient-heading">dashboard.</span>
+          </h1>
+          <p className="admin-dashboard-description">
+            Publish events, update details and manage ticket availability.
+          </p>
+        </div>
+        <div className="admin-role-badge">✦ ADMIN ACCESS</div>
+      </div>
+
+      {feedback && <p className="admin-feedback" role="status">{feedback}</p>}
+      {pageError && (
+        <div className="admin-alert" role="alert">
+          <p>{pageError}</p>
+          <button type="button" onClick={() => setPageError(null)}>Dismiss</button>
+        </div>
+      )}
+
+      <section className="admin-form-panel" aria-labelledby="admin-form-title">
+        <div className="admin-panel-heading">
+          <div>
+            <p className="admin-panel-eyebrow">
+              {editingId === null ? "PUBLISH A NEW EXPERIENCE" : "EDIT EVENT #" + editingId}
+            </p>
+            <h2 id="admin-form-title">{editingId === null ? "Create event" : "Update event details"}</h2>
+          </div>
+          {editingId !== null && (
+            <button type="button" className="admin-quiet-button" onClick={resetForm}>Cancel edit</button>
+          )}
+        </div>
+
+        {formError && <p className="admin-alert-text" role="alert">{formError}</p>}
+        <form className="admin-event-form" onSubmit={saveEvent}>
+          <label><span>Event code</span><input value={draft.event_code} onChange={(e) => setDraft({ ...draft, event_code: e.target.value })} maxLength={50} placeholder="e.g. MUS-2027" required /></label>
+          <label><span>Event name</span><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={200} placeholder="Event name" required /></label>
+          <label><span>Venue</span><input value={draft.venue} onChange={(e) => setDraft({ ...draft, venue: e.target.value })} maxLength={255} placeholder="Venue or location" required /></label>
+          <label><span>Category</span><input value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} maxLength={50} placeholder="e.g. concert" required /></label>
+          <label><span>Start date and time</span><input type="datetime-local" value={draft.starts_at} onChange={(e) => setDraft({ ...draft, starts_at: e.target.value })} required /></label>
+          <label><span>Ticket price (INR)</span><input type="number" min="0" step="0.01" value={draft.ticket_price} onChange={(e) => setDraft({ ...draft, ticket_price: e.target.value })} placeholder="499.00" required /></label>
+          <label><span>Available seats</span><input type="number" min="0" step="1" value={draft.seats_available} onChange={(e) => setDraft({ ...draft, seats_available: e.target.value })} required /></label>
+          <div className="admin-form-actions">
+            <button className="admin-primary-button" type="submit" disabled={saving}>
+              {saving ? "Saving..." : editingId === null ? "Publish event" : "Save changes"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="admin-events-section" aria-labelledby="admin-events-title">
+        <div className="admin-events-heading">
+          <div><p className="admin-panel-eyebrow">CURRENT SCHEDULE</p><h2 id="admin-events-title">Upcoming events</h2></div>
+          <button className="admin-quiet-button" type="button" onClick={() => setRefreshKey((v) => v + 1)} disabled={loading}>↻ Refresh</button>
+        </div>
+
+        {loading ? (
+          <div className="bookings-loading" role="status"><span className="bookings-spinner" aria-hidden="true" />Loading event inventory...</div>
+        ) : events.length === 0 ? (
+          <div className="admin-empty-state"><span aria-hidden="true">✦</span><h3>No upcoming events yet</h3><p>Use the form above to publish the first event for customers.</p></div>
+        ) : (
+          <div className="admin-event-list">
+            {events.map((event) => (
+              <article className="admin-event-card" key={event.id}>
+                <div className="admin-event-main">
+                  <div>
+                    <p className="admin-event-code">{event.event_code} · {event.category}</p>
+                    <h3>{event.name}</h3>
+                    <p className="admin-event-meta">{displayDate(event.starts_at)} · {event.venue}</p>
+                  </div>
+                  <span className={event.seats_available === 0 ? "admin-seat-count is-empty" : "admin-seat-count"}>{event.seats_available} seats</span>
+                </div>
+                <div className="admin-event-footer">
+                  <strong>{displayPrice(event.ticket_price)}</strong>
+                  <div className="admin-event-actions">
+                    <button type="button" className="admin-quiet-button" onClick={() => editEvent(event)}>Edit</button>
+                    <button type="button" className="admin-quiet-button" onClick={() => { setAddingSeatsId(addingSeatsId === event.id ? null : event.id); setSeatCount("10"); }}>Add seats</button>
+                    <button type="button" className="admin-delete-button" disabled={busyId === event.id} onClick={() => void removeEvent(event)}>Delete</button>
+                  </div>
+                </div>
+                {addingSeatsId === event.id && (
+                  <div className="admin-add-seats-row">
+                    <label><span>Additional seats</span><input type="number" min="1" step="1" value={seatCount} onChange={(e) => setSeatCount(e.target.value)} /></label>
+                    <button type="button" className="admin-primary-button" disabled={busyId === event.id} onClick={() => void addSeats(event.id)}>{busyId === event.id ? "Adding..." : "Confirm"}</button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+        <p className="admin-footnote">This list shows upcoming events. Events with booking history are protected from deletion by the API.</p>
+      </section>
+    </section>
+  );
+}
+
+export default AdminDashboard;
