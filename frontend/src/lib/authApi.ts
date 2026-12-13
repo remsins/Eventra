@@ -78,3 +78,47 @@ export function registerAccount(credentials: Credentials) {
 export function loginAccount(credentials: Credentials) {
   return postJson<LoginResponse>("/api/auth/login", credentials);
 }
+
+
+export type CurrentUser = {
+  id: number;
+  email: string;
+  role: "user" | "admin";
+  created_at: string;
+};
+
+export class AuthApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "AuthApiError";
+    this.status = status;
+  }
+}
+
+export async function getCurrentUser(accessToken: string): Promise<CurrentUser> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch {
+    throw new Error("Could not reach the API to verify your session.");
+  }
+
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail =
+      typeof payload === "object" && payload !== null && "detail" in payload
+        ? payload.detail
+        : null;
+    throw new AuthApiError(
+      typeof detail === "string" ? detail : "Could not verify your session.",
+      response.status,
+    );
+  }
+
+  return payload as CurrentUser;
+}
