@@ -28,7 +28,7 @@ def capture_screenshots() -> None:
         # Customer journey: authenticate, inspect event details, and view bookings.
         page.locator(".site-nav-login").click()
         page.locator(".auth-card").wait_for(state="visible")
-        page.locator('input[name="email"]').fill("screenshot.attendee@example.invalid")
+        page.locator('input[name="email"]').fill("screenshot.attendee@example.com")
         page.locator('input[name="password"]').fill(DEMO_PASSWORD)
         page.locator(".auth-submit").click()
         page.locator(".live-events-grid .live-event-card").first.wait_for(
@@ -67,7 +67,7 @@ def capture_screenshots() -> None:
         page.locator(".site-nav-login").wait_for(state="visible")
         page.locator(".site-nav-login").click()
         page.locator(".auth-card").wait_for(state="visible")
-        page.locator('input[name="email"]').fill("screenshot.admin@example.invalid")
+        page.locator('input[name="email"]').fill("screenshot.admin@example.com")
         page.locator('input[name="password"]').fill(DEMO_PASSWORD)
         page.locator(".auth-submit").click()
         page.locator(".site-nav-admin").wait_for(state="visible", timeout=30000)
