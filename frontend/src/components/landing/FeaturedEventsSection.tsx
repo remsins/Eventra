@@ -147,11 +147,20 @@ function EventCard({ event }: { event: EventPreview }) {
 function FeaturedEventsSection() {
   const [activeCategory, setActiveCategory] =
     useState<EventCategoryFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredEvents =
-    activeCategory === "all"
-      ? previewEvents
-      : previewEvents.filter((event) => event.artwork === activeCategory);
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+
+  const filteredEvents = previewEvents.filter((event) => {
+    const matchesCategory =
+      activeCategory === "all" || event.artwork === activeCategory;
+    const searchableText = `${event.title} ${event.venue} ${event.category}`
+      .toLocaleLowerCase();
+    const matchesSearch =
+      normalizedQuery.length === 0 || searchableText.includes(normalizedQuery);
+
+    return matchesCategory && matchesSearch;
+  });
 
   return (
     <section className="featured-events" aria-labelledby="featured-events-title">
@@ -166,6 +175,32 @@ function FeaturedEventsSection() {
           </p>
         </div>
         <span className="preview-notice">SAMPLE LISTINGS</span>
+      </div>
+
+      <div className="event-search">
+        <label className="event-search-field">
+          <span className="event-search-icon" aria-hidden="true">
+            ⌕
+          </span>
+          <span className="sr-only">Search events, venues, or categories</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search events, venues, or categories..."
+            autoComplete="off"
+          />
+          {searchQuery.length > 0 && (
+            <button
+              className="event-search-clear"
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear event search"
+            >
+              Clear
+            </button>
+          )}
+        </label>
       </div>
 
       <div className="event-category-toolbar">
@@ -196,11 +231,33 @@ function FeaturedEventsSection() {
         </p>
       </div>
 
-      <div className="featured-events-grid">
-        {filteredEvents.map((event) => (
-          <EventCard key={event.id} event={event} />
-        ))}
-      </div>
+      {filteredEvents.length > 0 ? (
+        <div className="featured-events-grid">
+          {filteredEvents.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      ) : (
+        <div className="event-empty-state" role="status">
+          <span className="event-empty-icon" aria-hidden="true">
+            ⌕
+          </span>
+          <h3>No matching events</h3>
+          <p>
+            Try another event name, venue, or category, or clear your filters.
+          </p>
+          <button
+            type="button"
+            className="event-empty-reset"
+            onClick={() => {
+              setSearchQuery("");
+              setActiveCategory("all");
+            }}
+          >
+            Clear search and filters
+          </button>
+        </div>
+      )}
 
       <p className="featured-events-footnote">
         These are illustrative preview listings. Live events will come from the
