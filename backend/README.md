@@ -135,6 +135,24 @@ Responses:
 - `401 Unauthorized`: missing or invalid access token.
 - `422 Unprocessable Entity`: invalid filter or pagination values.
 
+### Update an Event (Admin Only)
+
+```http
+PUT /api/events/{event_id}
+Authorization: Bearer <admin-access-token>
+Content-Type: application/json
+```
+
+The endpoint replaces the event's complete set of details. Send all event fields using the same request format and validation rules as event creation. The event code is normalized to uppercase and must remain unique across all events; keeping the event's existing code is allowed. The event's ID and original creation timestamp are preserved.
+
+Responses:
+- `200 OK`: event updated and returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: authenticated account is not an administrator.
+- `404 Not Found`: no event exists with the requested ID.
+- `409 Conflict`: another event already uses the submitted event code.
+- `422 Unprocessable Entity`: incomplete or invalid event details.
+
 ### Create an Event (Admin Only)
 
 ```http
