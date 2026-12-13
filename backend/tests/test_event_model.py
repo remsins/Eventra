@@ -1,7 +1,6 @@
-from datetime import DateTime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime as SQLDateTime, Integer, Numeric
+from sqlalchemy import CheckConstraint, DateTime, Integer, Numeric
 
 from app.models import Base, Event
 
@@ -28,11 +27,12 @@ def test_event_model_has_all_required_fields():
 def test_event_model_uses_appropriate_date_price_and_seat_types():
     columns = Event.__table__.columns
 
-    assert isinstance(columns["starts_at"].type, SQLDateTime)
+    assert isinstance(columns["starts_at"].type, DateTime)
     assert columns["starts_at"].type.timezone is True
     assert isinstance(columns["ticket_price"].type, Numeric)
     assert columns["ticket_price"].type.precision == 10
     assert columns["ticket_price"].type.scale == 2
+    assert columns["ticket_price"].type.python_type is Decimal
     assert isinstance(columns["seats_available"].type, Integer)
 
 
@@ -54,7 +54,3 @@ def test_event_model_tracks_creation_time():
 
     assert created_at.nullable is False
     assert created_at.server_default is not None
-
-
-def test_event_price_annotation_uses_decimal():
-    assert Event.__annotations__["ticket_price"] == "Mapped[Decimal]"
