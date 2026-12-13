@@ -9,7 +9,15 @@ cp backend/.env.example backend/.env
 docker compose up -d db
 ```
 
-The database is exposed on `localhost:5432` and persisted in the `postgres_data` Docker volume. The example credentials are for local development only.
+The database is exposed on `localhost:5432` and persisted in the `postgres_data` Docker volume. The example database credentials are for local development only.
+
+Before running the API, replace the `JWT_SECRET_KEY` placeholder in `backend/.env` with a randomly generated secret:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+The signing secret must contain at least 32 UTF-8 bytes. Do not commit your real `.env` file or share the secret. Access tokens expire after 30 minutes by default; configure `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` to change that lifetime.
 
 ## Install Dependencies and Run Tests
 
@@ -28,14 +36,12 @@ The PostgreSQL integration test executes `SELECT 1` against the configured datab
 
 ## Authentication API
 
-The registration endpoint is:
+### Register
 
 ```http
 POST /api/auth/register
 Content-Type: application/json
 ```
-
-Request body:
 
 ```json
 {
@@ -52,6 +58,32 @@ Responses:
 - `422 Unprocessable Entity`: request validation failed.
 
 Password values and password hashes are never included in the response.
+
+### Login
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "user@example.com",
+  "password": "a-secure-password"
+}
+```
+
+A successful login returns a signed HS256 bearer access token:
+
+```json
+{
+  "access_token": "<jwt>",
+  "token_type": "bearer",
+  "expires_in": 1800
+}
+```
+
+The token contains the user's ID as its subject, their role, issue time, and expiration time. The signing key is read from `JWT_SECRET_KEY`; the algorithm is fixed to HS256. Invalid email/password combinations return the same `401 Unauthorized` response. Tokens are valid for 30 minutes by default.
 
 ## Database Migrations
 
