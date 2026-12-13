@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -5,8 +7,14 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import get_db_session
 from app.models import User
-from app.schemas.auth import UserRegistrationRequest, UserResponse
-from app.security import hash_password
+from app.schemas.auth import (
+    TokenResponse,
+    UserLoginRequest,
+    UserRegistrationRequest,
+    UserResponse,
+)
+from app.security import hash_password, verify_password
+from app.tokens import create_access_token, get_access_token_expire_minutes
 
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -50,3 +58,36 @@ def register_user(
 
     session.refresh(user)
     return user
+
+
+@router.post("/login", response_model=TokenResponse)
+def login_user(
+    credentials: UserLoginRequest,
+    session: Session = Depends(get_db_session),
+) -> TokenResponse:
+    """Verify user credentials and issue a short-lived bearer access token."""
+    user = session.scalar(
+        select(User).where(func.lower(User.email) == str(credentials.email))
+    )
+
+    if user is None or not verify_password(
+        credentials.password,
+        user.password_hash,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    expire_minutes = get_access_token_expire_minutes()
+    access_token = create_access_token(
+        subject=str(user.id),
+        role=user.role,
+        expires_delta=timedelta(minutes=expire_minutes),
+    )
+
+    return TokenResponse(
+        access_token=access_token,
+        expires_in=expire_minutes * 60,
+    )
