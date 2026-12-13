@@ -1,3 +1,4 @@
+import FeaturedEventsSection from "./components/landing/FeaturedEventsSection";
 import HeroSection from "./components/landing/HeroSection";
 
 function App() {
@@ -18,10 +19,14 @@ function App() {
         </div>
       </header>
 
-      <main className="relative mx-auto flex min-h-[calc(100vh-81px)] max-w-7xl items-center px-6 py-16 lg:px-10 lg:py-20">
-        <div className="hero-glow hero-glow-purple" aria-hidden="true" />
-        <div className="hero-glow hero-glow-blue" aria-hidden="true" />
-        <HeroSection />
+      <main className="relative mx-auto max-w-7xl px-6 lg:px-10">
+        <section className="hero-stage relative flex min-h-[calc(100svh-81px)] items-center py-16 lg:py-20">
+          <div className="hero-glow hero-glow-purple" aria-hidden="true" />
+          <div className="hero-glow hero-glow-blue" aria-hidden="true" />
+          <HeroSection />
+        </section>
+
+        <FeaturedEventsSection />
       </main>
     </div>
   );
