@@ -1,14 +1,42 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_admin_user, get_db_session
+from app.dependencies import (
+    get_current_admin_user,
+    get_current_user,
+    get_db_session,
+)
 from app.models import Event, User
 from app.schemas.events import EventCreateRequest, EventResponse
 
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
+
+
+@router.get(
+    "",
+    response_model=list[EventResponse],
+)
+def list_events(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[Event]:
+    """List upcoming events for any authenticated user, oldest first."""
+    current_time = datetime.now(timezone.utc)
+    statement = (
+        select(Event)
+        .where(Event.starts_at > current_time)
+        .order_by(Event.starts_at.asc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(session.scalars(statement).all())
 
 
 @router.post(
