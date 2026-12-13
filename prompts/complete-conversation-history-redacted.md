@@ -7140,7 +7140,7 @@ Generated: 2026-12-13
     You said:
 
 
-                                         cd ~/event-ticket-booking-system
+                                         cd [REDACTED LOCAL PROJECT PATH]
 
 
                                          # Create the actual environment file from your edited template
@@ -7173,7 +7173,7 @@ Generated: 2026-12-13
 
 
                                          [REDACTED LOCAL USER AND HOST]:~/event-
-                                         ticket-booking-system$ cd ~/event-ticket-booking-system
+                                         ticket-booking-system$ cd [REDACTED LOCAL PROJECT PATH]
 
 
                                          # Create the actual environment file from your edited template
@@ -7221,7 +7221,7 @@ Generated: 2026-12-13
 
 
                                          [REDACTED LOCAL USER AND HOST]:~/event-
-                                         ticket-booking-system$ cd ~/event-ticket-booking-system
+                                         ticket-booking-system$ cd [REDACTED LOCAL PROJECT PATH]
 
 
                                          # Check environment file without displaying the secret
@@ -7424,12 +7424,10 @@ Generated: 2026-12-13
                                          sqlalchemy-2.1.10 starlette-1.10.0 typing-extensions-4.16.0
                                          typing-inspection-0.4.5 uvicorn-0.56.0 uvloop-0.24.0 watchfiles-
                                          1.3.0 websockets-17.4
-                                         (.venv) iiitkota@iiitkota-hp-elite-tower-600-g9-desktop-pc-
-                                         levelx:~/event-ticket-booking-system/backend$ set -a
+                                         (.venv) [REDACTED LOCAL USER AND HOST]:[REDACTED LOCAL PROJECT PATH]$ set -a
                                          source .env
                                          set +a
-                                         (.venv) iiitkota@iiitkota-hp-elite-tower-600-g9-desktop-pc-
-                                         levelx:~/event-ticket-booking-system/backend$ alembic upgrade
+                                         (.venv) [REDACTED LOCAL USER AND HOST]:[REDACTED LOCAL PROJECT PATH]$ alembic upgrade
                                          head
                                          INFO [alembic.runtime.migration] Context impl PostgresqlImpl.
                                          INFO [alembic.runtime.migration] Will assume transactional DDL.
@@ -7447,8 +7445,7 @@ Generated: 2026-12-13
 
 
                                          b2f49c8d1e73 -> c4d8e2f1a9b7, Create the bookings table.
-                                         (.venv) iiitkota@iiitkota-hp-elite-tower-600-g9-desktop-pc-
-                                         levelx:~/event-ticket-booking-system/backend$ uvicorn
+                                         (.venv) [REDACTED LOCAL USER AND HOST]:[REDACTED LOCAL PROJECT PATH]$ uvicorn
                                          app.main:app --reload
                                          INFO:      Will watch for changes in these directories:
                                          ['[REDACTED LOCAL PATH]']
