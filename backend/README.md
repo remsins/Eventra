@@ -89,6 +89,35 @@ Protected route handlers can declare `current_user: User = Depends(get_current_u
 
 Administrator-only route handlers can declare `current_admin: User = Depends(get_current_admin_user)`. The dependency builds on `get_current_user` and returns `403 Forbidden` for an authenticated user whose database role is not `admin`. Missing or invalid credentials continue to return `401 Unauthorized`.
 
+### Create an Event (Admin Only)
+
+```http
+POST /api/events
+Authorization: Bearer <admin-access-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "event_code": "MUS-2027",
+  "name": "Summer Music Festival",
+  "venue": "Central Arena",
+  "category": "concert",
+  "starts_at": "2027-05-10T18:00:00+05:30",
+  "ticket_price": "499.50",
+  "seats_available": 120
+}
+```
+
+The event code is trimmed and converted to uppercase before being stored. It must be unique, including case-insensitive duplicates. Event start times must include a timezone and are normalized to UTC. Ticket prices use decimal precision with at most two fractional digits; ticket prices and available seat counts cannot be negative.
+
+Responses:
+- `201 Created`: event created and returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: authenticated account is not an administrator.
+- `409 Conflict`: event code already exists.
+- `422 Unprocessable Entity`: invalid event details.
+
 ## Database Migrations
 
 Alembic configuration lives in `alembic.ini`, and migration scripts live in `migrations/`. The migration environment uses the shared SQLAlchemy model metadata and reads `DATABASE_URL` from the environment.
