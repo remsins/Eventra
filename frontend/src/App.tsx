@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import AuthPanel, { type AuthMode } from "./components/auth/AuthPanel";
 import FeaturedEventsSection from "./components/landing/FeaturedEventsSection";
 import HeroSection from "./components/landing/HeroSection";
 import MyBookingsPanel from "./components/bookings/MyBookingsPanel";
+import LiveEventsSection from "./components/events/LiveEventsSection";
 import SiteNavigation, { type SitePage } from "./components/navigation/SiteNavigation";
 
 const ACCESS_TOKEN_KEY = "event-booking-access-token";
@@ -50,13 +51,13 @@ function App() {
     setReturnToBookingsAfterLogin(false);
   }
 
-  function handleSessionExpired() {
+  const handleSessionExpired = useCallback(() => {
     window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     setIsAuthenticated(false);
     setActivePage("discover");
     setAuthMode("login");
     setReturnToBookingsAfterLogin(false);
-  }
+  }, []);
 
   const accessToken = window.sessionStorage.getItem(ACCESS_TOKEN_KEY) ?? "";
 
@@ -102,6 +103,17 @@ function App() {
             <div className="hero-glow hero-glow-blue" aria-hidden="true" />
             <HeroSection />
           </section>
+
+          <LiveEventsSection
+            isAuthenticated={isAuthenticated}
+            accessToken={accessToken}
+            onRequestLogin={() => {
+              setReturnToBookingsAfterLogin(false);
+              setAuthMode("login");
+            }}
+            onSessionExpired={handleSessionExpired}
+            onViewBookings={handleOpenBookings}
+          />
 
           <FeaturedEventsSection />
         </main>

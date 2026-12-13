@@ -78,15 +78,22 @@ async function authenticatedRequest<T>(
   path: string,
   accessToken: string,
   method: "GET" | "POST" = "GET",
+  body?: Record<string, number>,
 ): Promise<T> {
   let response: Response;
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+  };
+  if (body) {
+    headers["Content-Type"] = "application/json";
+  }
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers,
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
     throw new Error("Could not reach the API. Check that the backend is running.");
@@ -111,5 +118,18 @@ export function cancelMyBooking(accessToken: string, bookingId: number) {
     `/api/bookings/${bookingId}/cancel`,
     accessToken,
     "POST",
+  );
+}
+
+export function createEventBooking(
+  accessToken: string,
+  eventId: number,
+  tickets: number,
+) {
+  return authenticatedRequest<BookingRecord>(
+    `/api/events/${eventId}/book`,
+    accessToken,
+    "POST",
+    { tickets },
   );
 }
