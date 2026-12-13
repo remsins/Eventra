@@ -34,8 +34,15 @@ def postgres_booking_app():
         engine.dispose()
 
 
-def test_concurrent_bookings_cannot_oversell_last_seat(postgres_booking_app):
+def test_concurrent_bookings_cannot_oversell_last_seat(
+    postgres_booking_app,
+    monkeypatch,
+):
     """Two simultaneous requests for the final seat must not both succeed."""
+    monkeypatch.setenv(
+        "JWT_SECRET_KEY",
+        "test-secret-with-at-least-32-characters",
+    )
     app, session_factory = postgres_booking_app
     unique_id = uuid4().hex
     user_ids: list[int] = []
