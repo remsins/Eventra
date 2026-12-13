@@ -1,5 +1,5 @@
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -13,13 +13,11 @@ from app.database import (
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     """Initialize database resources at startup and release them at shutdown."""
-    database_url = get_database_url()
-    engine = create_database_engine(database_url)
-
-    application.state.engine = engine
-    application.state.session_factory = create_session_factory(engine)
+    engine = create_database_engine(get_database_url())
 
     try:
+        application.state.engine = engine
+        application.state.session_factory = create_session_factory(engine)
         yield
     finally:
         engine.dispose()
