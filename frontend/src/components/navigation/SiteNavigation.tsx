@@ -28,12 +28,12 @@ function SiteNavigation({
   return (
     <header className="site-header">
       <div className="site-header-inner mx-auto max-w-7xl px-6 lg:px-10">
-        <a className="brand-lockup" href="/" aria-label="Event Booking home" onClick={(event) => {
+        <a className="brand-lockup" href="/" aria-label="EVENTRA home" onClick={(event) => {
           event.preventDefault();
           onOpenDiscover();
         }}>
           <span className="brand-mark" aria-hidden="true">✦</span>
-          <span className="brand-name">EVENT BOOKING</span>
+          <span className="brand-name">EVENTRA</span>
         </a>
 
         <nav className="site-nav-links" aria-label="Primary navigation">
