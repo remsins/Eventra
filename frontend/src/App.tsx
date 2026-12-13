@@ -5,6 +5,7 @@ import HeroSection from "./components/landing/HeroSection";
 import MyBookingsPanel from "./components/bookings/MyBookingsPanel";
 import LiveEventsSection from "./components/events/LiveEventsSection";
 import AdminDashboard from "./components/admin/AdminDashboard";
+import AccountSettingsPanel from "./components/account/AccountSettingsPanel";
 import { AuthApiError, getCurrentUser, type CurrentUser } from "./lib/authApi";
 import SiteNavigation, { type SitePage } from "./components/navigation/SiteNavigation";
 
@@ -78,6 +79,13 @@ function App() {
     setAuthMode("login");
   }
 
+  function handleOpenAccount() {
+    if (isAuthenticated) {
+      setActivePage("account");
+      setAuthMode(null);
+    }
+  }
+
   function handleOpenAdmin() {
     if (currentUser?.role === "admin") {
       setActivePage("admin");
@@ -108,6 +116,7 @@ function App() {
         }}
         onOpenDiscover={handleOpenDiscover}
         onOpenBookings={handleOpenBookings}
+        onOpenAccount={handleOpenAccount}
         onOpenAdmin={handleOpenAdmin}
         onLogout={handleLogout}
       />
@@ -126,6 +135,15 @@ function App() {
             accessToken={accessToken}
             onSessionExpired={handleSessionExpired}
             onDiscover={handleOpenDiscover}
+          />
+        </main>
+      ) : activePage === "account" && isAuthenticated && currentUser ? (
+        <main className="account-page">
+          <AccountSettingsPanel
+            accessToken={accessToken}
+            email={currentUser.email}
+            role={currentUser.role}
+            onSessionExpired={handleSessionExpired}
           />
         </main>
       ) : activePage === "admin" && currentUser?.role === "admin" ? (

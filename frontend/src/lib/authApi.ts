@@ -122,3 +122,66 @@ export async function getCurrentUser(accessToken: string): Promise<CurrentUser> 
 
   return payload as CurrentUser;
 }
+
+
+export type PasswordChangeRequest = {
+  current_password: string;
+  new_password: string;
+};
+
+export async function changeAccountPassword(
+  accessToken: string,
+  passwords: PasswordChangeRequest,
+): Promise<void> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/api/auth/change-password`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(passwords),
+    });
+  } catch {
+    throw new Error("Could not reach the API. Check that the backend is running.");
+  }
+
+  if (response.status === 204) return;
+
+  const payload: unknown = await response.json().catch(() => null);
+  const detail =
+    typeof payload === "object" && payload !== null && "detail" in payload
+      ? payload.detail
+      : null;
+
+  if (typeof detail === "string") {
+    throw new AuthApiError(detail, response.status);
+  }
+
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (
+          typeof item === "object" &&
+          item !== null &&
+          "msg" in item &&
+          typeof item.msg === "string"
+        ) {
+          return item.msg;
+        }
+        return null;
+      })
+      .filter((message): message is string => Boolean(message));
+
+    if (messages.length > 0) {
+      throw new AuthApiError(messages.join(" "), response.status);
+    }
+  }
+
+  throw new AuthApiError(
+    `The request failed (${response.status}). Please try again.`,
+    response.status,
+  );
+}

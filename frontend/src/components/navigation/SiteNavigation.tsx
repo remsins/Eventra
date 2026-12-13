@@ -1,6 +1,6 @@
 import type { AuthMode } from "../auth/AuthPanel";
 
-export type SitePage = "discover" | "bookings" | "admin";
+export type SitePage = "discover" | "bookings" | "account" | "admin";
 
 type SiteNavigationProps = {
   isAuthenticated: boolean;
@@ -9,6 +9,7 @@ type SiteNavigationProps = {
   onOpenAuth: (mode: AuthMode) => void;
   onOpenDiscover: () => void;
   onOpenBookings: () => void;
+  onOpenAccount: () => void;
   onOpenAdmin: () => void;
   onLogout: () => void;
 };
@@ -20,6 +21,7 @@ function SiteNavigation({
   onOpenAuth,
   onOpenDiscover,
   onOpenBookings,
+  onOpenAccount,
   onOpenAdmin,
   onLogout,
 }: SiteNavigationProps) {
@@ -41,6 +43,11 @@ function SiteNavigation({
           <button className={`site-nav-link${activePage === "bookings" ? " is-active" : ""}`} type="button" aria-current={activePage === "bookings" ? "page" : undefined} onClick={onOpenBookings}>
             My Bookings
           </button>
+          {isAuthenticated && (
+            <button className={`site-nav-link${activePage === "account" ? " is-active" : ""}`} type="button" aria-current={activePage === "account" ? "page" : undefined} onClick={onOpenAccount}>
+              Account
+            </button>
+          )}
           {isAuthenticated && currentUserRole === "admin" && (
             <button className={`site-nav-link site-nav-admin${activePage === "admin" ? " is-active" : ""}`} type="button" aria-current={activePage === "admin" ? "page" : undefined} onClick={onOpenAdmin}>
               Admin
