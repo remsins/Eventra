@@ -293,8 +293,14 @@ The original 130-page conversation export supplied for this project is archived 
 
 ## Submission evidence
 
-- Automated backend test results: [docs/test-report.md](docs/test-report.md).
-- Application screenshots: pending the final local end-to-end walkthrough; they will be stored under `docs/screenshots/`.
-- Complete AI conversation archive: the redacted 130-page project export and its continuation must be stored under `prompts/` before submission.
+- Automated backend test results: [docs/test-report.md](docs/test-report.md) (237 passed, 0 failed, against PostgreSQL 16).
+- Application screenshots were captured through a browser-driven run of the real application and are committed under [`docs/screenshots/`](docs/screenshots/):
+  - [Discover landing page](docs/screenshots/01-discover-landing.png)
+  - [Event discovery](docs/screenshots/02-event-discovery.png)
+  - [Event details](docs/screenshots/03-event-details.png)
+  - [My bookings](docs/screenshots/04-my-bookings.png)
+  - [Account settings](docs/screenshots/05-account-settings.png)
+  - [Administrator dashboard](docs/screenshots/06-admin-dashboard.png)
+- AI conversation material: the redacted 130-page source export is archived in [`prompts/complete-conversation-history-redacted.md`](prompts/complete-conversation-history-redacted.md). It does **not** include the later continuation chat used to complete the project; export and add that continuation separately if the submission requires every AI exchange.
 
 No demo credentials, default administrator password, or production secrets are committed to this repository.
