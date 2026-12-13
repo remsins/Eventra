@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 type EventArtworkKind = "music" | "technology" | "arts";
+type EventCategoryFilter = "all" | EventArtworkKind;
 
 type EventPreview = {
   id: string;
@@ -42,6 +45,16 @@ const previewEvents: EventPreview[] = [
     artwork: "arts",
     accentLabel: "SEE THINGS DIFFERENTLY",
   },
+];
+
+const categoryFilters: {
+  label: string;
+  value: EventCategoryFilter;
+}[] = [
+  { label: "All experiences", value: "all" },
+  { label: "Live music", value: "music" },
+  { label: "Technology", value: "technology" },
+  { label: "Arts & culture", value: "arts" },
 ];
 
 function EventArtwork({ event }: { event: EventPreview }) {
@@ -132,6 +145,14 @@ function EventCard({ event }: { event: EventPreview }) {
 }
 
 function FeaturedEventsSection() {
+  const [activeCategory, setActiveCategory] =
+    useState<EventCategoryFilter>("all");
+
+  const filteredEvents =
+    activeCategory === "all"
+      ? previewEvents
+      : previewEvents.filter((event) => event.artwork === activeCategory);
+
   return (
     <section className="featured-events" aria-labelledby="featured-events-title">
       <div className="featured-events-heading">
@@ -147,8 +168,36 @@ function FeaturedEventsSection() {
         <span className="preview-notice">SAMPLE LISTINGS</span>
       </div>
 
+      <div className="event-category-toolbar">
+        <div
+          className="event-category-filters"
+          role="group"
+          aria-label="Filter preview events by category"
+        >
+          {categoryFilters.map((filter) => {
+            const isActive = activeCategory === filter.value;
+
+            return (
+              <button
+                key={filter.value}
+                type="button"
+                className={`event-category-filter${isActive ? " is-active" : ""}`}
+                aria-pressed={isActive}
+                onClick={() => setActiveCategory(filter.value)}
+              >
+                {filter.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="event-results-count" aria-live="polite">
+          Showing {filteredEvents.length} of {previewEvents.length} sample events
+        </p>
+      </div>
+
       <div className="featured-events-grid">
-        {previewEvents.map((event) => (
+        {filteredEvents.map((event) => (
           <EventCard key={event.id} event={event} />
         ))}
       </div>
