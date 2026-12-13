@@ -95,7 +95,7 @@ function AuthPanel({
       <div className="auth-card">
         <div className="auth-card-heading">
           <span className="auth-card-mark" aria-hidden="true">✦</span>
-          <p className="auth-card-kicker">EVENT BOOKING</p>
+          <p className="auth-card-kicker">EVENTRA</p>
           <h2 id="auth-title">{isRegistering ? "Create your account" : "Welcome back"}</h2>
           <p>
             {isRegistering
@@ -184,7 +184,7 @@ function AuthPanel({
         </form>
 
         <p className="auth-switch-copy">
-          {isRegistering ? "Already have an account?" : "New to Event Booking?"}{" "}
+          {isRegistering ? "Already have an account?" : "New to EVENTRA?"}{" "}
           <button
             type="button"
             onClick={() => switchMode(isRegistering ? "login" : "register")}
