@@ -43,19 +43,12 @@ function formatRupees(value: number | string) {
 
 function EventBookingCard({
   event,
-  onReview,
+  onViewDetails,
 }: {
   event: UpcomingEvent;
-  onReview: (event: UpcomingEvent, tickets: number) => void;
+  onViewDetails: (event: UpcomingEvent) => void;
 }) {
-  const [ticketInput, setTicketInput] = useState("1");
-  const ticketCount = Number(ticketInput);
-  const isQuantityValid =
-    Number.isInteger(ticketCount) &&
-    ticketCount >= 1 &&
-    ticketCount <= event.seats_available;
   const isSoldOut = event.seats_available === 0;
-  const total = Number(event.ticket_price) * (isQuantityValid ? ticketCount : 0);
 
   return (
     <article className="live-event-card">
@@ -93,33 +86,18 @@ function EventBookingCard({
             <span>PRICE PER TICKET</span>
             <strong>{formatRupees(event.ticket_price)}</strong>
           </div>
-          <div className="live-event-quantity">
-            <label htmlFor={`tickets-${event.id}`}>Tickets</label>
-            <input
-              id={`tickets-${event.id}`}
-              type="number"
-              min={1}
-              max={event.seats_available}
-              step={1}
-              value={ticketInput}
-              disabled={isSoldOut}
-              onChange={(changeEvent) => setTicketInput(changeEvent.target.value)}
-              aria-describedby={`ticket-help-${event.id}`}
-            />
-          </div>
+          <p className="live-event-card-capacity">
+            {isSoldOut ? "Currently sold out" : `${event.seats_available} tickets available`}
+          </p>
         </div>
 
         <div className="live-event-action-row">
-          <p id={`ticket-help-${event.id}`} className="live-event-total">
-            {isQuantityValid ? `Total: ${formatRupees(total)}` : "Choose a valid quantity"}
-          </p>
           <button
             className="live-event-review-button"
             type="button"
-            disabled={isSoldOut || !isQuantityValid}
-            onClick={() => onReview(event, ticketCount)}
+            onClick={() => onViewDetails(event)}
           >
-            Review booking <span aria-hidden="true">↗</span>
+            View event details <span aria-hidden="true">↗</span>
           </button>
         </div>
       </div>
@@ -156,6 +134,8 @@ function LiveEventsSection({
     minPriceFilter.trim() ||
     maxPriceFilter.trim()
   );
+  const [detailEvent, setDetailEvent] = useState<UpcomingEvent | null>(null);
+  const [detailTickets, setDetailTickets] = useState("1");
   const [review, setReview] = useState<BookingReview | null>(null);
   const [confirmation, setConfirmation] = useState<BookingRecord | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -257,6 +237,27 @@ function LiveEventsSection({
     maxPriceFilter,
     filtersActive,
   ]);
+
+  function openEventDetails(event: UpcomingEvent) {
+    setDetailEvent(event);
+    setDetailTickets("1");
+  }
+
+  function continueFromEventDetails() {
+    if (!detailEvent) return;
+    const tickets = Number(detailTickets);
+    if (
+      !Number.isInteger(tickets) ||
+      tickets < 1 ||
+      tickets > detailEvent.seats_available
+    ) {
+      return;
+    }
+
+    const selectedEvent = detailEvent;
+    setDetailEvent(null);
+    openReview(selectedEvent, tickets);
+  }
 
   function openReview(event: UpcomingEvent, tickets: number) {
     setReview({ event, tickets });
@@ -508,10 +509,141 @@ function LiveEventsSection({
           </p>
           <div className="live-events-grid">
             {events.map((event) => (
-              <EventBookingCard key={event.id} event={event} onReview={openReview} />
+              <EventBookingCard
+                key={event.id}
+                event={event}
+                onViewDetails={openEventDetails}
+              />
             ))}
           </div>
         </>
+      )}
+
+
+      {detailEvent && (
+        <div className="booking-modal-backdrop">
+          <section
+            className="event-details-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-details-title"
+          >
+            <button
+              type="button"
+              className="booking-modal-close"
+              onClick={() => setDetailEvent(null)}
+              aria-label="Close event details"
+            >
+              ×
+            </button>
+
+            <div className="event-details-art" aria-hidden="true">
+              <span className="event-details-orbit event-details-orbit-one" />
+              <span className="event-details-orbit event-details-orbit-two" />
+              <span className="event-details-art-star">✦</span>
+              <span className="event-details-art-code">{detailEvent.event_code}</span>
+            </div>
+
+            <div className="event-details-content">
+              <p className="booking-modal-eyebrow">{detailEvent.category}</p>
+              <h2 id="event-details-title">{detailEvent.name}</h2>
+              <p className="event-details-reference">
+                Event code: {detailEvent.event_code}
+              </p>
+
+              <div className="event-details-grid">
+                <div className="event-details-item">
+                  <span className="event-details-item-icon" aria-hidden="true">◷</span>
+                  <div>
+                    <span>DATE AND TIME</span>
+                    <strong>{formatEventDate(detailEvent.starts_at)}</strong>
+                  </div>
+                </div>
+                <div className="event-details-item">
+                  <span className="event-details-item-icon" aria-hidden="true">⌖</span>
+                  <div>
+                    <span>VENUE</span>
+                    <strong>{detailEvent.venue}</strong>
+                  </div>
+                </div>
+                <div className="event-details-item">
+                  <span className="event-details-item-icon" aria-hidden="true">₹</span>
+                  <div>
+                    <span>PRICE PER TICKET</span>
+                    <strong>{formatRupees(detailEvent.ticket_price)}</strong>
+                  </div>
+                </div>
+                <div className="event-details-item">
+                  <span className="event-details-item-icon" aria-hidden="true">♧</span>
+                  <div>
+                    <span>AVAILABILITY</span>
+                    <strong>
+                      {detailEvent.seats_available > 0
+                        ? `${detailEvent.seats_available} tickets available`
+                        : "Sold out"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="event-details-booking">
+                <div>
+                  <p className="event-details-booking-label">CHOOSE YOUR TICKETS</p>
+                  <label htmlFor="event-details-ticket-count">Ticket quantity</label>
+                  <input
+                    id="event-details-ticket-count"
+                    type="number"
+                    min="1"
+                    max={detailEvent.seats_available}
+                    step="1"
+                    value={detailTickets}
+                    disabled={detailEvent.seats_available === 0}
+                    onChange={(event) => setDetailTickets(event.target.value)}
+                  />
+                </div>
+                <div className="event-details-total">
+                  <span>ESTIMATED TOTAL</span>
+                  <strong>
+                    {Number.isInteger(Number(detailTickets)) &&
+                    Number(detailTickets) >= 1 &&
+                    Number(detailTickets) <= detailEvent.seats_available
+                      ? formatRupees(
+                          Number(detailEvent.ticket_price) * Number(detailTickets),
+                        )
+                      : "—"}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="event-details-actions">
+                <button
+                  type="button"
+                  className="booking-modal-secondary"
+                  onClick={() => setDetailEvent(null)}
+                >
+                  Back to events
+                </button>
+                <button
+                  type="button"
+                  className="booking-modal-primary"
+                  onClick={continueFromEventDetails}
+                  disabled={
+                    detailEvent.seats_available === 0 ||
+                    !Number.isInteger(Number(detailTickets)) ||
+                    Number(detailTickets) < 1 ||
+                    Number(detailTickets) > detailEvent.seats_available
+                  }
+                >
+                  Continue to booking <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+              <p className="event-details-note">
+                Event information is provided by the organizer. Your reservation is not
+                confirmed until you complete the booking review.
+              </p>
+            </div>
+          </section>
+        </div>
       )}
 
       {review && (
