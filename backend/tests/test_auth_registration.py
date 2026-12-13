@@ -125,3 +125,22 @@ def test_register_rejects_password_shorter_than_eight_characters(
     )
 
     assert response.status_code == 422
+
+
+def test_register_rejects_client_supplied_role(registration_client):
+    client, session_factory = registration_client
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "email": "new.user@example.com",
+            "password": "strong-password",
+            "role": "admin",
+        },
+    )
+
+    assert response.status_code == 422
+
+    with session_factory() as session:
+        users = session.scalars(select(User)).all()
+
+    assert users == []
