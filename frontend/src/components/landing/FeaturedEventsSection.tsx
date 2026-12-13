@@ -163,7 +163,7 @@ function FeaturedEventsSection() {
   });
 
   return (
-    <section className="featured-events" aria-labelledby="featured-events-title">
+    <section id="discover" className="featured-events" aria-labelledby="featured-events-title">
       <div className="featured-events-heading">
         <div>
           <p className="section-eyebrow">A LITTLE SOMETHING TO LOOK FORWARD TO</p>
