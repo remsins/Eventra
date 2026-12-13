@@ -216,7 +216,7 @@ def test_my_bookings_includes_confirmed_and_cancelled_records(my_bookings_client
 
 
 def test_my_bookings_returns_booking_price_and_ticket_snapshot(my_bookings_client):
-    client, _, user_id, _, _, own_confirmed_id, _ = my_bookings_client
+    client, _, user_id, _, _, _, own_confirmed_id, _ = my_bookings_client
 
     response = client.get(
         "/api/bookings/me",
