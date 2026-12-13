@@ -180,6 +180,18 @@ docker compose down -v
 
 Do not commit real secrets, passwords, or production database credentials.
 
+## Administrator bootstrap
+
+Public registration always creates a standard user. To provision an administrator for a local or self-hosted installation, run the interactive bootstrap command from the `backend/` directory after configuring `backend/.env` and applying migrations:
+
+```bash
+python -m scripts.create_admin
+```
+
+The command prompts for an email. It creates a new administrator with a hidden, confirmed password, or asks for confirmation before promoting an existing account. Promoting an existing account does not change its password. No default administrator credentials or public self-service role escalation endpoint are provided.
+
+Run this only against the database you intend to administer. Keep the database credentials and administrator password private.
+
 ## Run tests
 
 ### Backend unit and integration suite
