@@ -153,6 +153,22 @@ Responses:
 - `409 Conflict`: another event already uses the submitted event code.
 - `422 Unprocessable Entity`: incomplete or invalid event details.
 
+### Delete an Event (Admin Only)
+
+```http
+DELETE /api/events/{event_id}
+Authorization: Bearer <admin-access-token>
+```
+
+The endpoint permanently removes the event with the supplied ID. Only authenticated administrators can delete events. A successful deletion returns an empty response body.
+
+Responses:
+- `204 No Content`: event deleted successfully.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: authenticated account is not an administrator.
+- `404 Not Found`: no event exists with the requested ID.
+- `422 Unprocessable Entity`: event ID is not a valid integer.
+
 ### Create an Event (Admin Only)
 
 ```http
