@@ -11,7 +11,8 @@ from app.dependencies import (
     get_current_user,
     get_db_session,
 )
-from app.models import Event, User
+from app.models import Booking, Event, User
+from app.schemas.bookings import BookingCreateRequest, BookingResponse
 from app.schemas.events import (
     EventAddSeatsRequest,
     EventCreateRequest,
@@ -234,6 +235,63 @@ def add_event_seats(
     session.commit()
     updated_event = session.get(Event, event_id)
     return updated_event
+
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def book_event(
+    event_id: int,
+    booking_data: BookingCreateRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+) -> Booking:
+    """Reserve event tickets while locking inventory for this transaction."""
+    event = session.scalar(
+        select(Event)
+        .where(Event.id == event_id)
+        .with_for_update()
+    )
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+
+    event_starts_at = event.starts_at
+    if event_starts_at.tzinfo is None or event_starts_at.utcoffset() is None:
+        event_starts_at = event_starts_at.replace(tzinfo=timezone.utc)
+    else:
+        event_starts_at = event_starts_at.astimezone(timezone.utc)
+
+    if event_starts_at <= datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This event has already started and cannot be booked.",
+        )
+
+    if event.seats_available < booking_data.tickets:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Not enough seats available.",
+        )
+
+    total_price = event.ticket_price * booking_data.tickets
+    event.seats_available -= booking_data.tickets
+
+    booking = Booking(
+        user_id=current_user.id,
+        event_id=event.id,
+        tickets=booking_data.tickets,
+        total_price=total_price,
+        status="confirmed",
+    )
+    session.add(booking)
+    session.commit()
+    session.refresh(booking)
+    return booking
 
 
 @router.post(
