@@ -45,3 +45,28 @@ class BookingTicketResponse(BaseModel):
 
     booking: BookingResponse
     event: BookingTicketEventResponse
+
+
+
+class AdminBookingResponse(BaseModel):
+    """A booking record with attendee and event details for administrators."""
+
+    id: int
+    attendee_email: str
+    event_id: int
+    event_code: str
+    event_name: str
+    event_starts_at: datetime
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
+
+
+class AdminBookingPageResponse(BaseModel):
+    """A page of filtered booking records and the total matching count."""
+
+    items: list[AdminBookingResponse]
+    total: int = Field(ge=0)
+    skip: int = Field(ge=0)
+    limit: int = Field(ge=1)

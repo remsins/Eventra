@@ -184,6 +184,26 @@ Responses:
 - `409 Conflict`: the event already has booking history and cannot be deleted.
 - `422 Unprocessable Entity`: event ID is not a valid integer.
 
+### Admin Booking Register
+
+```http
+GET /api/bookings/admin?booking_status=confirmed&event_id=1&skip=0&limit=10
+Authorization: Bearer <admin-access-token>
+```
+
+Returns a newest-first, paginated booking register with attendee email, event details, ticket quantity, saved booking total, booking timestamp and status. Optional filters are:
+- `booking_status`: `confirmed` or `cancelled`.
+- `event_id`: a positive event ID.
+- `skip` and `limit`: pagination controls; limit must be between 1 and 100.
+
+The endpoint is restricted to administrators.
+
+Responses:
+- `200 OK`: booking page and total matching count returned.
+- `401 Unauthorized`: missing or invalid access token.
+- `403 Forbidden`: authenticated account is not an administrator.
+- `422 Unprocessable Entity`: invalid filter or pagination values.
+
 ### Cancel a Booking
 
 ```http

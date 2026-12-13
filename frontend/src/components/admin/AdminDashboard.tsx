@@ -4,9 +4,11 @@ import {
   AdminApiError,
   createAdminEvent,
   deleteAdminEvent,
+  getAdminBookings,
   getAdminEvents,
   getAdminSalesSummary,
   updateAdminEvent,
+  type AdminBookingPage,
   type AdminSalesSummary,
   type EventMutation,
 } from "../../lib/adminApi";
@@ -63,6 +65,12 @@ function displayPrice(value: string) {
 function AdminDashboard({ accessToken, onSessionExpired }: Props) {
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [salesSummary, setSalesSummary] = useState<AdminSalesSummary | null>(null);
+  const [bookingPage, setBookingPage] = useState<AdminBookingPage | null>(null);
+  const [bookingStatus, setBookingStatus] = useState<"all" | "confirmed" | "cancelled">("all");
+  const [bookingEventId, setBookingEventId] = useState("all");
+  const [bookingPageNumber, setBookingPageNumber] = useState(1);
+  const [bookingLoading, setBookingLoading] = useState(true);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [addingSeatsId, setAddingSeatsId] = useState<number | null>(null);
@@ -103,6 +111,45 @@ function AdminDashboard({ accessToken, onSessionExpired }: Props) {
     void load();
     return () => { active = false; };
   }, [accessToken, onSessionExpired, refreshKey]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadBookings() {
+      setBookingLoading(true);
+      setBookingError(null);
+      try {
+        const result = await getAdminBookings(accessToken, {
+          skip: (bookingPageNumber - 1) * 10,
+          limit: 10,
+          bookingStatus,
+          eventId: bookingEventId,
+        });
+        if (active) setBookingPage(result);
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof AdminApiError && error.status === 401) {
+          onSessionExpired();
+        } else {
+          setBookingError(
+            error instanceof Error ? error.message : "Could not load booking records.",
+          );
+        }
+      } finally {
+        if (active) setBookingLoading(false);
+      }
+    }
+
+    void loadBookings();
+    return () => { active = false; };
+  }, [
+    accessToken,
+    onSessionExpired,
+    bookingStatus,
+    bookingEventId,
+    bookingPageNumber,
+    refreshKey,
+  ]);
 
   function resetForm() {
     setDraft(emptyDraft);
@@ -334,6 +381,133 @@ function AdminDashboard({ accessToken, onSessionExpired }: Props) {
           </>
         ) : (
           <p className="admin-sales-empty">Sales metrics are currently unavailable.</p>
+        )}
+      </section>
+
+      <section className="admin-bookings-section" aria-labelledby="admin-bookings-title">
+        <div className="admin-bookings-heading">
+          <div>
+            <p className="admin-panel-eyebrow">RESERVATION ACTIVITY</p>
+            <h2 id="admin-bookings-title">Booking register</h2>
+            <p>Review attendee reservations and booking status.</p>
+          </div>
+          <span className="admin-bookings-count">
+            {bookingPage ? bookingPage.total + " total records" : "Booking records"}
+          </span>
+        </div>
+
+        <div className="admin-bookings-filters">
+          <label>
+            <span>Booking status</span>
+            <select
+              value={bookingStatus}
+              onChange={(event) => {
+                setBookingPageNumber(1);
+                setBookingStatus(event.target.value as "all" | "confirmed" | "cancelled");
+              }}
+            >
+              <option value="all">All statuses</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+          <label>
+            <span>Event</span>
+            <select
+              value={bookingEventId}
+              onChange={(event) => {
+                setBookingPageNumber(1);
+                setBookingEventId(event.target.value);
+              }}
+            >
+              <option value="all">All events</option>
+              {(salesSummary?.events ?? []).map((event) => (
+                <option key={event.event_id} value={String(event.event_id)}>
+                  {event.name} · {event.event_code}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {bookingError && <p className="admin-bookings-error" role="alert">{bookingError}</p>}
+
+        {bookingLoading ? (
+          <div className="admin-sales-loading" role="status">Loading booking register...</div>
+        ) : bookingPage && bookingPage.items.length > 0 ? (
+          <>
+            <div className="admin-sales-table-wrap admin-bookings-table-wrap">
+              <table className="admin-sales-table admin-bookings-table">
+                <caption>Booking records, newest first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Booking</th>
+                    <th scope="col">Attendee</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Tickets</th>
+                    <th scope="col">Booking total</th>
+                    <th scope="col">Booked on</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bookingPage.items.map((booking) => (
+                    <tr key={booking.id}>
+                      <td><strong>#{booking.id}</strong></td>
+                      <td className="admin-booking-email">{booking.attendee_email}</td>
+                      <td>
+                        <strong>{booking.event_name}</strong>
+                        <small>{booking.event_code} · {displayDate(booking.event_starts_at)}</small>
+                      </td>
+                      <td>{booking.tickets}</td>
+                      <td className="admin-sales-revenue">{displayPrice(booking.total_price)}</td>
+                      <td>{displayDate(booking.booked_at)}</td>
+                      <td>
+                        <span className={"admin-booking-status " + booking.status}>
+                          {booking.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="admin-bookings-pagination">
+              <span>
+                Showing {(bookingPageNumber - 1) * 10 + 1}–
+                {Math.min(bookingPageNumber * 10, bookingPage.total)} of {bookingPage.total}
+              </span>
+              <div>
+                <button
+                  type="button"
+                  className="admin-quiet-button"
+                  onClick={() => setBookingPageNumber((page) => Math.max(1, page - 1))}
+                  disabled={bookingPageNumber === 1 || bookingLoading}
+                >
+                  ← Previous
+                </button>
+                <strong>Page {bookingPageNumber} of {Math.max(1, Math.ceil(bookingPage.total / 10))}</strong>
+                <button
+                  type="button"
+                  className="admin-quiet-button"
+                  onClick={() => setBookingPageNumber((page) =>
+                    Math.min(Math.max(1, Math.ceil(bookingPage.total / 10)), page + 1)
+                  )}
+                  disabled={
+                    bookingPageNumber >= Math.max(1, Math.ceil(bookingPage.total / 10)) ||
+                    bookingLoading
+                  }
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="admin-bookings-empty">
+            <h3>No bookings match these filters</h3>
+            <p>Try another event or status to view more reservations.</p>
+          </div>
         )}
       </section>
 

@@ -111,3 +111,54 @@ export function getAdminSalesSummary(accessToken: string) {
     "GET",
   );
 }
+
+
+export type AdminBookingRecord = {
+  id: number;
+  attendee_email: string;
+  event_id: number;
+  event_code: string;
+  event_name: string;
+  event_starts_at: string;
+  tickets: number;
+  total_price: string;
+  booked_at: string;
+  status: "confirmed" | "cancelled";
+};
+
+export type AdminBookingPage = {
+  items: AdminBookingRecord[];
+  total: number;
+  skip: number;
+  limit: number;
+};
+
+export type AdminBookingFilters = {
+  skip: number;
+  limit: number;
+  bookingStatus: "confirmed" | "cancelled" | "all";
+  eventId: string;
+};
+
+export function getAdminBookings(
+  accessToken: string,
+  filters: AdminBookingFilters,
+) {
+  const params = new URLSearchParams({
+    skip: String(filters.skip),
+    limit: String(filters.limit),
+  });
+
+  if (filters.bookingStatus !== "all") {
+    params.set("booking_status", filters.bookingStatus);
+  }
+  if (filters.eventId !== "all") {
+    params.set("event_id", filters.eventId);
+  }
+
+  return adminRequest<AdminBookingPage>(
+    "/api/bookings/admin?" + params.toString(),
+    accessToken,
+    "GET",
+  );
+}
